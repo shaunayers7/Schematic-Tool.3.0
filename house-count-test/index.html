@@ -65,7 +65,7 @@ function openCachedHouses(){
  houses=saved.map(h=>cacheRead(cachedKey(h.id))||h);
  for(const h of houses){
   const pending=cacheRead(pendingKey(h.id));
-  if(pending?.data){h.data=pending.data;h.revision=pending.revision}
+  if(pending?.data){h.data=pending.data;h.revision=pending.revision;cloudPending.set(h.id,h)}
  }
  offlineLoaded=true;
  $('login').classList.add('hidden');$('app').classList.remove('hidden');
@@ -421,9 +421,10 @@ document.addEventListener('touchmove',e=>{
  if(e.touches.length>1&&e.cancelable)e.preventDefault();
 },{passive:false});
 document.addEventListener('dblclick',e=>{if(e.target.closest('.counter button'))e.preventDefault()},{passive:false});$('signin').onclick=login;$('password').onkeydown=e=>{if(e.key==='Enter')login()};$('logout').onclick=async()=>{for(const h of [...cloudPending.values()])await flushSave(h);if(cloudPending.size){alert('Counts are saved on this phone but not synced. Sign out only after they sync.');return}auth=null;cacheRemove('auth');sessionStorage.removeItem('eb_test_auth');showLogin('Signed out')};$('house').onchange=e=>{hi=Number(e.target.value);fi=ri=0;expandedRooms.clear();render()};$('floor').onchange=e=>{fi=Number(e.target.value);ri=0;expandedRooms.clear();render()};$('room').onchange=e=>{ri=Number(e.target.value);expandedRooms.add(ri);render()};$('done').onclick=()=>{nowRoom().done=!nowRoom().done;refreshNumbers();queueSave(current());drawPlan()};
-window.addEventListener('online',()=>{message('Online · syncing saved phone changes');if(!auth)return;for(const h of cloudPending.values())if(!cloudConflicts.has(h.id))flushSave(h)});
+window.addEventListener('online',async()=>{message('Online · checking saved phone edits');if(!auth)return;try{await load()}catch{for(const h of cloudPending.values())if(!cloudConflicts.has(h.id))flushSave(h)}});
 window.addEventListener('offline',()=>message('Offline · counts saved on phone'));
 window.addEventListener('pagehide',()=>{for(const h of cloudPending.values())persistLocalPending(h)});
+window.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&navigator.onLine)for(const h of cloudPending.values())if(!cloudConflicts.has(h.id))flushSave(h)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 (async()=>{try{
  auth=cacheRead('auth')||JSON.parse(sessionStorage.getItem('eb_test_auth')||'null');
