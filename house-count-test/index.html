@@ -52,6 +52,36 @@ const URL='https://mwudepnntyjiuprtwols.supabase.co';
 const KEY='sb_publishable_yu0B0pP2UQNplkrClxDRnQ_X3bEjLei';
 const $=x=>document.getElementById(x);
 const TYPES=[['1 Gang',1],['2 Gang',2],['3 Gang',3],['4 Gang',4],['Octagon',1],['4 Square',1],['4-11/16',2],['Pot Light / Ring',1],['Weatherproof',1],['TV Box',2],['Stove',2],['Dryer',2]];
+const STORE_PREFIX='eb_house_count_v1_';
+function cacheRead(key){try{return JSON.parse(localStorage.getItem(STORE_PREFIX+key)||'null')}catch{return null}}
+function cacheWrite(key,value){try{localStorage.setItem(STORE_PREFIX+key,JSON.stringify(value));return true}catch{return false}}
+function cacheRemove(key){try{localStorage.removeItem(STORE_PREFIX+key)}catch{}}
+function pendingKey(id){return 'pending_'+id}
+function cachedKey(id){return 'house_'+id}
+let offlineLoaded=false;
+function openCachedHouses(){
+ const saved=cacheRead('houses');
+ if(!Array.isArray(saved)||!saved.length)return false;
+ houses=saved.map(h=>cacheRead(cachedKey(h.id))||h);
+ for(const h of houses){
+  const pending=cacheRead(pendingKey(h.id));
+  if(pending?.data){h.data=pending.data;h.revision=pending.revision}
+ }
+ offlineLoaded=true;
+ $('login').classList.add('hidden');$('app').classList.remove('hidden');
+ message(navigator.onLine?'Locally saved counts · connecting to cloud':'Offline · counting saved on this phone');
+ render();return true;
+}
+function storeHouse(h){cacheWrite(cachedKey(h.id),{id:h.id,name:h.name,data:h.data,revision:h.revision})}
+function persistLocalPending(h){
+ const saved={id:h.id,name:h.name,data:h.data,revision:h.revision,at:Date.now()};
+ if(!cacheWrite(pendingKey(h.id),saved)){message('WARNING: Phone storage unavailable. Do not close this app.');return false}
+ storeHouse(h);return true;
+}
+function localCount(){
+ const entries=cacheRead('houses')||[];
+ return entries.filter(h=>cacheRead(pendingKey(h.id))).length;
+}
 let auth=null,houses=[],hi=0,fi=0,ri=0,busy=false;
 function headers(){return {'apikey':KEY,'Authorization':'Bearer '+auth.access_token,'Content-Type':'application/json'}}
 function message(t){$('status').textContent=t}
@@ -66,9 +96,39 @@ function count(r){
  return Math.round((standard+custom)*100)/100;
 }
 function option(sel,t,v){const o=document.createElement('option');o.textContent=t;o.value=v;sel.append(o)}
-async function api(path,options){let r=await fetch(URL+path,{...options,headers:{...headers(),...(options?.headers||{})}});if(r.status===401&&auth?.refresh_token){const ref=await fetch(URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:auth.refresh_token})});if(ref.ok){auth=await ref.json();sessionStorage.setItem('eb_test_auth',JSON.stringify(auth));r=await fetch(URL+path,{...options,headers:{...headers(),...(options?.headers||{})}})}}return r}
-async function login(){const email=$('email').value.trim(),password=$('password').value;$('loginmsg').textContent='Signing in...';try{const r=await fetch(URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const a=await r.json();if(!r.ok)throw Error(a.error_description||a.msg||a.message||'Sign in failed');auth=a;sessionStorage.setItem('eb_test_auth',JSON.stringify(auth));await load()}catch(e){auth=null;sessionStorage.removeItem('eb_test_auth');showLogin(e.message)}}
-async function load(){const member=await api('/rest/v1/eb_count_test_members?select=user_id&limit=1');if(!member.ok||!(await member.json()).length)throw Error('This account is not approved for the House Count test');const res=await api('/rest/v1/eb_count_test_houses?select=id,name,data,revision&order=name');if(!res.ok)throw Error('Could not load houses ('+res.status+')');houses=await res.json();if(!houses.length)throw Error('No houses were found in the test database');$('login').classList.add('hidden');$('app').classList.remove('hidden');message('Connected to Supabase');render()}
+async function api(path,options){let r=await fetch(URL+path,{...options,headers:{...headers(),...(options?.headers||{})}});if(r.status===401&&auth?.refresh_token){const ref=await fetch(URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:auth.refresh_token})});if(ref.ok){auth=await ref.json();cacheWrite('auth',auth);r=await fetch(URL+path,{...options,headers:{...headers(),...(options?.headers||{})}})}}return r}
+async function login(){const email=$('email').value.trim(),password=$('password').value;$('loginmsg').textContent='Signing in...';try{const r=await fetch(URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const a=await r.json();if(!r.ok)throw Error(a.error_description||a.msg||a.message||'Sign in failed');auth=a;cacheWrite('auth',auth);await load()}catch(e){auth=null;cacheRemove('auth');showLogin(e.message)}}
+async function load(){
+ if(!navigator.onLine){if(openCachedHouses())return;throw Error('First login needs internet. Open this once online to enable offline use.')}
+ try{
+  const member=await api('/rest/v1/eb_count_test_members?select=user_id&limit=1');
+  if(!member.ok||!(await member.json()).length)throw Error('Account membership could not be verified');
+  const res=await api('/rest/v1/eb_count_test_houses?select=id,name,data,revision&order=name');
+  if(!res.ok)throw Error('Could not load houses ('+res.status+')');
+  const server=await res.json();if(!server.length)throw Error('No houses found');
+  houses=server.map(h=>{
+   const pending=cacheRead(pendingKey(h.id));
+   if(!pending?.data)return h;
+   // Never overwrite the phone's unsynced counts with a cloud download.
+   cloudPending.set(h.id,h);
+   if(pending.revision===h.revision){h.data=pending.data}
+   else if(JSON.stringify(pending.data)===JSON.stringify(h.data)){
+    cacheRemove(pendingKey(h.id));cloudPending.delete(h.id);
+   }else{
+    h.data=pending.data;h.revision=pending.revision;cloudConflicts.add(h.id);
+   }
+   return h;
+  });
+  cacheWrite('houses',server.map(h=>({id:h.id,name:h.name,data:h.data,revision:h.revision})));
+  houses.forEach(storeHouse);
+  $('login').classList.add('hidden');$('app').classList.remove('hidden');
+  message(cloudConflicts.size?'Sync conflict: phone changes preserved. Do not overwrite.':cloudPending.size?'Saved on phone · syncing pending edits':'Saved to cloud ✓');
+  render();for(const h of cloudPending.values())if(!cloudConflicts.has(h.id))setTimeout(()=>flushSave(h),150);
+ }catch(e){
+  if(openCachedHouses())return;
+  throw e;
+ }
+}
 
 let selectedPlanUrl=null,placingMarker=false,tracingRoom=false,traceCorners=[];
 function planPath(){return current().id+'/floor-'+fi+'.'+(floors()[fi].planExt||'jpg')}
@@ -287,7 +347,7 @@ function modifyRoom(index,type,delta){
 }
 function render(){if(!houses.length)return;hi=Math.min(hi,houses.length-1);$('house').replaceChildren();houses.forEach((h,i)=>option($('house'),h.name,i));$('house').value=hi;fi=Math.min(fi,floors().length-1);$('floor').replaceChildren();floors().forEach((f,i)=>option($('floor'),f.name,i));$('floor').value=fi;ri=Math.min(ri,rooms().length-1);$('room').replaceChildren();rooms().forEach((r,i)=>option($('room'),r.name,i));$('room').value=ri;const all=floors().flatMap(f=>f.rooms),complete=all.filter(r=>r.done).length,fdone=rooms().filter(r=>r.done).length,total=all.reduce((a,r)=>a+count(r),0);$('total').textContent=total;$('houseprogress').textContent=complete+'/'+all.length+' rooms';$('floorprogress').textContent=fdone+'/'+rooms().length+' done';$('housebar').style.width=(all.length?100*complete/all.length:0)+'%';$('floorbar').style.width=(rooms().length?100*fdone/rooms().length:0)+'%';$('roomtotal').textContent=count(nowRoom())+' devices';$('stickyLocation').textContent=current().name+' · '+floors()[fi].name;$('stickyRoom').textContent=nowRoom().name;$('stickyCount').textContent=count(nowRoom())+' devices';$('done').textContent=nowRoom().done?'Done ✓ · Undo':'Done with room';$('done').classList.toggle('isDone',!!nowRoom().done);$('counters').replaceChildren();for(const [type,weight] of TYPES){const d=document.createElement('div');d.className='counter';d.dataset.type=type;const lbl=document.createElement('span');lbl.textContent=type+' · '+weight+' device'+(weight===1?'':'s');const group=document.createElement('div');group.className='buttons';const minus=document.createElement('button');minus.textContent='−';const n=document.createElement('strong');n.textContent=nowRoom().counts?.[type]||0;const plus=document.createElement('button');plus.textContent='+';minus.disabled=!(nowRoom().counts?.[type]>0);plus.disabled=false;minus.onclick=()=>modify(type,-1);plus.onclick=()=>modify(type,1);installFastTouch(minus);installFastTouch(plus);group.append(minus,n,plus);d.append(lbl,group);$('counters').append(d)}$('done').disabled=false;renderRoomAccordion();drawPlan()}
 
-const cloudPending=new Map(),cloudSaving=new Set(),cloudTimers=new Map(),changeSerial=new Map();
+const cloudPending=new Map(),cloudSaving=new Set(),cloudTimers=new Map(),changeSerial=new Map();const cloudConflicts=new Set();
 function refreshNumbers(){
  const h=current(),all=h.data.floors.flatMap(f=>f.rooms),done=all.filter(r=>r.done).length,fdone=rooms().filter(r=>r.done).length;
  const total=all.reduce((n,r)=>n+count(r),0),r=nowRoom();
@@ -303,32 +363,41 @@ function refreshNumbers(){
 }
 function queueSave(h){
  changeSerial.set(h.id,(changeSerial.get(h.id)||0)+1);
- cloudPending.set(h.id,h);message('Unsaved changes · saving shortly');
+ cloudPending.set(h.id,h);
+ const stored=persistLocalPending(h);
+ if(stored)message(navigator.onLine?'Saved on phone · cloud syncing':'Saved on phone · offline');
  clearTimeout(cloudTimers.get(h.id));
- cloudTimers.set(h.id,setTimeout(()=>flushSave(h),650));
+ if(navigator.onLine&&!cloudConflicts.has(h.id))
+  cloudTimers.set(h.id,setTimeout(()=>flushSave(h),450));
 }
 async function flushSave(h){
  clearTimeout(cloudTimers.get(h.id));
- if(cloudSaving.has(h.id))return;
- if(!cloudPending.has(h.id))return;
+ if(cloudSaving.has(h.id)||!cloudPending.has(h.id)||cloudConflicts.has(h.id)||!navigator.onLine)return;
  cloudSaving.add(h.id);
  const snapshot=structuredClone(h.data),serial=changeSerial.get(h.id)||0,rev=h.revision;
  try{
-  message('Saving to cloud...');
+  message('Saved on phone · syncing...');
   const r=await api('/rest/v1/eb_count_test_houses?id=eq.'+encodeURIComponent(h.id)+'&revision=eq.'+rev+'&select=id,revision',{method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify({data:snapshot,revision:rev+1,updated_at:new Date().toISOString()})});
   if(!r.ok)throw Error('HTTP '+r.status);
   const rows=await r.json();
-  if(!rows.length)throw Error('Cloud conflict: another session changed this house');
+  if(!rows.length){
+   // Do not discard local changes if another device changed the cloud copy.
+   cloudConflicts.add(h.id);message('Sync conflict · local changes preserved. Contact support.');return;
+  }
   h.revision=rows[0].revision;
-  if((changeSerial.get(h.id)||0)===serial){cloudPending.delete(h.id);message('Saved to cloud ✓')}
-  else{message('Saving additional taps...')}
+  if((changeSerial.get(h.id)||0)===serial){
+   cloudPending.delete(h.id);cacheRemove(pendingKey(h.id));storeHouse(h);
+   message('Saved to cloud ✓');
+  }else{
+   persistLocalPending(h);message('Saved on phone · syncing more taps');
+  }
  }catch(e){
-  message('Not saved to cloud: '+e.message+' · keep this page open');
-  return;
+  persistLocalPending(h);
+  message('Saved on phone · cloud unavailable');
  }finally{
   cloudSaving.delete(h.id);
-  if(cloudPending.has(h.id)&&(changeSerial.get(h.id)||0)!==serial)
-   cloudTimers.set(h.id,setTimeout(()=>flushSave(h),120));
+  if(cloudPending.has(h.id)&&!cloudConflicts.has(h.id)&&navigator.onLine)
+   cloudTimers.set(h.id,setTimeout(()=>flushSave(h),900));
  }
 }
 function persist(previous){queueSave(current());render()}
@@ -351,6 +420,14 @@ for(const gestureType of ['gesturestart','gesturechange','gestureend']){
 document.addEventListener('touchmove',e=>{
  if(e.touches.length>1&&e.cancelable)e.preventDefault();
 },{passive:false});
-document.addEventListener('dblclick',e=>{if(e.target.closest('.counter button'))e.preventDefault()},{passive:false});$('signin').onclick=login;$('password').onkeydown=e=>{if(e.key==='Enter')login()};$('logout').onclick=async()=>{for(const h of [...cloudPending.values()])await flushSave(h);if(cloudPending.size){alert('Some edits are not saved to cloud yet. Keep this tab open to retry.');return}auth=null;sessionStorage.removeItem('eb_test_auth');showLogin('Signed out')};$('house').onchange=e=>{hi=Number(e.target.value);fi=ri=0;expandedRooms.clear();render()};$('floor').onchange=e=>{fi=Number(e.target.value);ri=0;expandedRooms.clear();render()};$('room').onchange=e=>{ri=Number(e.target.value);expandedRooms.add(ri);render()};$('done').onclick=()=>{nowRoom().done=!nowRoom().done;refreshNumbers();queueSave(current());drawPlan()};
-(async()=>{try{auth=JSON.parse(sessionStorage.getItem('eb_test_auth')||'null');if(auth)await load()}catch(e){showLogin(e.message)}})();
+document.addEventListener('dblclick',e=>{if(e.target.closest('.counter button'))e.preventDefault()},{passive:false});$('signin').onclick=login;$('password').onkeydown=e=>{if(e.key==='Enter')login()};$('logout').onclick=async()=>{for(const h of [...cloudPending.values()])await flushSave(h);if(cloudPending.size){alert('Counts are saved on this phone but not synced. Sign out only after they sync.');return}auth=null;cacheRemove('auth');sessionStorage.removeItem('eb_test_auth');showLogin('Signed out')};$('house').onchange=e=>{hi=Number(e.target.value);fi=ri=0;expandedRooms.clear();render()};$('floor').onchange=e=>{fi=Number(e.target.value);ri=0;expandedRooms.clear();render()};$('room').onchange=e=>{ri=Number(e.target.value);expandedRooms.add(ri);render()};$('done').onclick=()=>{nowRoom().done=!nowRoom().done;refreshNumbers();queueSave(current());drawPlan()};
+window.addEventListener('online',()=>{message('Online · syncing saved phone changes');if(!auth)return;for(const h of cloudPending.values())if(!cloudConflicts.has(h.id))flushSave(h)});
+window.addEventListener('offline',()=>message('Offline · counts saved on phone'));
+window.addEventListener('pagehide',()=>{for(const h of cloudPending.values())persistLocalPending(h)});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+(async()=>{try{
+ auth=cacheRead('auth')||JSON.parse(sessionStorage.getItem('eb_test_auth')||'null');
+ if(auth)await load();
+ else showLogin('Sign in online once to enable offline reopening on this device');
+}catch(e){if(!openCachedHouses())showLogin(e.message)}})();
 </script></body></html>
