@@ -105,6 +105,31 @@ function resolveConflict(merged,conflict,choice,numberValue){
  return out;
 }
 
+
+function compareLegacyHouse(phone,cloud){
+ const merged=copy(cloud),conflicts=[];
+ const pf=phone.floors||[],cf=cloud.floors||[];
+ if(pf.length!==cf.length)return {merged,conflicts:[{path:'legacy',label:'Floor list differs; inspect manually',base:null,local:null,remote:null}]};
+ for(let fi=0;fi<pf.length;fi++){
+  const pr=pf[fi].rooms||[],cr=cf[fi].rooms||[];
+  if(pr.length!==cr.length)return {merged,conflicts:[{path:'legacy',label:'Room list differs; inspect manually',base:null,local:null,remote:null}]};
+  for(let ri=0;ri<pr.length;ri++){
+   const a=pr[ri],b=cr[ri],id=fi+'/'+ri;
+   if(a.name!==b.name)return {merged,conflicts:[{path:'legacy',label:'Room identity differs; inspect manually',base:null,local:null,remote:null}]};
+   for(const type of new Set([...Object.keys(a.counts||{}),...Object.keys(b.counts||{})])){
+    const av=Number(a.counts?.[type]||0),bv=Number(b.counts?.[type]||0);
+    if(av!==bv)conflicts.push({path:'count/'+id+'/'+type,label:a.name+' / '+type,base:null,local:av,remote:bv});
+   }
+   if(!!a.done!==!!b.done)conflicts.push({path:'done/'+id,label:a.name+' / completion',base:null,local:!!a.done,remote:!!b.done});
+   const am=new Map((a.customDevices||[]).map(x=>[x.id,x])),bm=new Map((b.customDevices||[]).map(x=>[x.id,x]));
+   for(const key of new Set([...am.keys(),...bm.keys()])){
+    if(!eq(am.get(key),bm.get(key)))conflicts.push({path:'custom/'+id+'/'+key,label:a.name+' / custom '+(am.get(key)?.name||bm.get(key)?.name||key),base:null,local:copy(am.get(key)),remote:copy(bm.get(key))});
+   }
+  }
+ }
+ return {merged,conflicts};
+}
+
 const QA_SIMULATION_ONLY=true;
 const STORE_PREFIX='eb_house_count_conflict_qa_v1_';
 function cacheRead(key){try{return JSON.parse(localStorage.getItem(STORE_PREFIX+key)||'null')}catch{return null}}
@@ -428,10 +453,11 @@ function markFieldConflicts(h,remote,result){
 function reconcileStale(h,remote){
  const snapshot=baseSnapshots.get(h.id)||cacheRead(baseKey(h.id));
  if(!snapshot){
-  // Unversioned local state: cannot distinguish concurrent edits. Fail closed.
-  markFieldConflicts(h,remote,{conflicts:[{path:'legacy',label:'Original counts differ and earlier baseline is unavailable',base:null,local:null,remote:null}]});
-  message('Older phone copy needs review before syncing');
-  return false;
+  // No confirmed baseline: compare every room/device, never silently choose a winner.
+  const comparison=compareLegacyHouse(h.data,remote.data);
+  if(comparison.conflicts.length){markFieldConflicts(h,remote,comparison);message('Older phone copy: review differing device counts');return false}
+  h.data=copy(remote.data);h.revision=remote.revision;confirmed(h,remote.data);
+  cloudPending.delete(h.id);cacheRemove(pendingKey(h.id));return true;
  }
  const result=mergeHouse(snapshot,h.data,remote.data);
  if(result.conflicts.length){markFieldConflicts(h,remote,result);message('Count conflicts need review');return false}
