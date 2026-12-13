@@ -40,4 +40,10 @@ test('cloud snapshot is not mutated',()=>{let l=deep(base),r=deep(base),orig=dee
 test('client draft is not mutated',()=>{let l=deep(base),r=deep(base),orig=deep(l);r.floors[0].rooms[0].counts['2 Gang']=20;mergeHouse(base,l,r);assert.deepEqual(l,orig)});
 test('custom fractional equivalent merged',()=>{let l=deep(base);l.floors[0].rooms[0].customDevices.push({id:'a',name:'Under counter',quantity:3,weight:1.5});const v=mergeHouse(base,l,base);assert.equal(v.merged.floors[0].rooms[0].customDevices[0].quantity*v.merged.floors[0].rooms[0].customDevices[0].weight,4.5)});
 test('structure changed fails closed',()=>{let l=deep(base);l.floors.push({name:'Garage',rooms:[room('Storage')]});let v=mergeHouse(base,l,base);assert.equal(v.conflicts[0].path,'structure')});
+
+test('legacy mismatch shows exact one-gang field',()=>{let p=deep(base),c=deep(base);p.floors[0].rooms[0].counts['1 Gang']=10;c.floors[0].rooms[0].counts['1 Gang']=12;let v=compareLegacyHouse(p,c);assert.equal(v.conflicts.length,1);assert.equal(v.conflicts[0].path,'count/0/0/1 Gang');assert.equal(v.conflicts[0].remote,12)});
+test('legacy equal data no conflict',()=>{assert.equal(compareLegacyHouse(base,base).conflicts.length,0)});
+test('legacy custom values are reviewable',()=>{let p=deep(base),c=deep(base);p.floors[0].rooms[0].customDevices=[{id:'a',name:'Strip',quantity:2,weight:0.5}];c.floors[0].rooms[0].customDevices=[{id:'a',name:'Strip',quantity:3,weight:0.5}];let v=compareLegacyHouse(p,c);assert.equal(v.conflicts.length,1);assert.equal(v.conflicts[0].path,'custom/0/0/a')});
+test('legacy completion difference is reviewable',()=>{let p=deep(base),c=deep(base);p.floors[0].rooms[0].done=true;let v=compareLegacyHouse(p,c);assert.equal(v.conflicts.length,1);assert.equal(v.conflicts[0].path,'done/0/0')});
+test('legacy mismatch cannot silently overwrite unrelated cloud room',()=>{let p=deep(base),c=deep(base);p.floors[0].rooms[0].counts['1 Gang']=12;c.floors[0].rooms[1].counts['1 Gang']=40;let v=compareLegacyHouse(p,c);assert.equal(v.merged.floors[0].rooms[1].counts['1 Gang'],40);assert.equal(v.conflicts.length,2)});
 console.log('TOTAL',passed,'test groups passed');
