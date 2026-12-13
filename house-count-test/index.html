@@ -20,7 +20,28 @@
 .eb-room:not(:has(.eb-room-body)) .eb-room-header{border-radius:12px}
 #roomChips{display:none}
 #floorPins{display:none}
-#planSection{margin-bottom:14px}#planSection summary{cursor:pointer;touch-action:manipulation}#floorPlan{pointer-events:none}#roomOutlines{display:none}#floorPins{display:none}#roomChips{display:none}#roomSticky,#counters{display:none}#roomAccordion .eb-room-body{padding:4px 12px 12px}#roomAccordion .eb-room-body .counter{display:flex}#roomAccordion .roomDone{background:#21634e;color:white;padding:11px;border-color:#21634e;width:100%;margin-top:10px}#roomAccordion .roomDone.isDone{background:#d5f2e1;color:#18633e}.eb-room-header{background:#d1e5ed}.eb-room-header.expanded:not(.complete){background:#1b637f}.eb-room-header.complete{background:#24824f}.eb-room-body .counter{border-bottom:1px solid #e9efeb}.eb-room-body .counter strong{font-variant-numeric:tabular-nums}.eb-room-complete-footer{margin-top:14px;padding:13px 10px 10px;border-top:2px solid #d8e5dc;background:#eef7f1;border-radius:10px;text-align:center}.eb-complete-label{font-size:13px;font-weight:650;color:#35624b;margin-bottom:9px}.eb-room-complete-footer .roomDone{display:block;width:100%;min-height:52px;font-size:16px;font-weight:800;background:#19834c;color:#fff;border-color:#137344}.eb-room-complete-footer .roomDone.isDone{background:#c6efda;color:#115a35;border-color:#8acda9}</style></head><body><header><h1>Electric Boyes · House Count</h1><small>Private field test · Shaun only</small></header><main><section class="card" id="login"><h2>Sign in</h2><p class="muted">Use your existing Supabase password.</p><label>Email</label><input id="email" value="shaunayers7@gmail.com" autocomplete="username" type="email"><label>Password</label><input id="password" autocomplete="current-password" type="password"><button class="primary" id="signin">Sign in</button><p id="loginmsg" class="muted"></p></section><section id="app" class="hidden"><div class="row" style="margin-bottom:14px"><span id="status">Connecting...</span><button id="logout">Sign out</button></div><div class="card"><label>House</label><select id="house"></select><div class="row"><div><div class="muted">Total devices</div><div class="total" id="total">0</div></div><div id="houseprogress" class="muted"></div></div><div class="progress"><div id="housebar"></div></div></div><div class="card"><label>Floor</label><select id="floor"></select><div class="row"><label>Room</label><span id="floorprogress" class="muted"></span></div><select id="room"></select><div class="progress"><div id="floorbar"></div></div></div><details class="card" id="planSection"><summary style="font-weight:700">Floor plan reference (optional)</summary><div class="muted" style="margin:10px 0">Reference drawing only. Select rooms from the coloured headers below.</div><div id="floorPlan" class="empty"><img id="floorImage" alt="Floor plan reference" hidden><svg id="roomOutlines" viewBox="0 0 1 1" preserveAspectRatio="none"></svg><div id="floorPins"></div><span id="missingPlan">No reference drawing available</span></div><span id="planState" class="muted" hidden></span><div id="roomChips" hidden></div><p id="planInstructions" hidden></p><div id="planAction" hidden><button id="placeMarker"></button><button id="traceRoom"></button><button id="finishTrace"></button><button id="undoTrace"></button><button id="cancelMarker"></button></div><label id="planUploader" hidden><input type="file" id="uploadPlan" accept="image/jpeg,image/png,image/webp"></label><p id="unmappedNotice" hidden></p><p id="uploadState" hidden></p></details><div id="roomAccordion" aria-label="Rooms on selected floor"></div><div id="roomSticky" class="roomSticky"><div class="roomStickyMeta"><div id="stickyLocation" class="muted"></div><strong id="stickyRoom">Room</strong><span id="stickyCount" class="muted">0 devices</span></div><button id="done" class="roomDone">Mark room complete</button></div><div class="card"><div class="row"><h3 style="margin:0">Box and device counts</h3><strong id="roomtotal">0 devices</strong></div><div id="counters"></div></div><p class="notice">Test version: room lists and cloud counts are available. The original floor-plan images are not included in this secure test yet. Do not use this to replace your existing field records until the iPhone tests pass.</p></section></main><script>
+#planSection{margin-bottom:14px}#planSection summary{cursor:pointer;touch-action:manipulation}#floorPlan{pointer-events:none}#roomOutlines{display:none}#floorPins{display:none}#roomChips{display:none}#roomSticky,#counters{display:none}#roomAccordion .eb-room-body{padding:4px 12px 12px}#roomAccordion .eb-room-body .counter{display:flex}#roomAccordion .roomDone{background:#21634e;color:white;padding:11px;border-color:#21634e;width:100%;margin-top:10px}#roomAccordion .roomDone.isDone{background:#d5f2e1;color:#18633e}.eb-room-header{background:#d1e5ed}.eb-room-header.expanded:not(.complete){background:#1b637f}.eb-room-header.complete{background:#24824f}.eb-room-body .counter{border-bottom:1px solid #e9efeb}.eb-room-body .counter strong{font-variant-numeric:tabular-nums}.eb-room-complete-footer{margin-top:14px;padding:13px 10px 10px;border-top:2px solid #d8e5dc;background:#eef7f1;border-radius:10px;text-align:center}.eb-complete-label{font-size:13px;font-weight:650;color:#35624b;margin-bottom:9px}.eb-room-complete-footer .roomDone{display:block;width:100%;min-height:52px;font-size:16px;font-weight:800;background:#19834c;color:#fff;border-color:#137344}.eb-room-complete-footer .roomDone.isDone{background:#c6efda;color:#115a35;border-color:#8acda9}
+.eb-custom-section{margin:16px 0 8px;padding:12px;border:1px solid #b9d7e6;border-radius:12px;background:#f0f8fc}
+.eb-custom-title{font-size:15px;color:#1d5871;margin:0 0 10px}
+.eb-custom-item{padding:10px 0;border-top:1px solid #d1e4ed}
+.eb-custom-info{display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+.eb-custom-info strong{font-size:14px;color:#1c4054}
+.eb-custom-info small{font-size:12px;color:#546d7c}
+.eb-custom-info p{font-size:12px;white-space:pre-wrap;margin:4px 0;color:#4a6070}
+.eb-custom-item-buttons{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:7px}
+.eb-custom-item-buttons>button{padding:7px 10px;font-size:14px;min-height:38px}
+.eb-custom-item-buttons>strong{min-width:24px;text-align:center}
+.eb-custom-remove{color:#a13232;border-color:#d7a3a3}
+.eb-add-custom{display:block;width:100%;border:1px dashed #4687aa;background:#fff;color:#176180;padding:12px}
+.eb-custom-form{margin:10px 0;border:1px solid #abc9da;border-radius:10px;background:white;padding:12px}
+.eb-custom-field{font-size:13px;display:block;margin-bottom:8px}
+.eb-custom-field>span{display:block;margin-bottom:5px}
+.eb-custom-field input,.eb-custom-field textarea{display:block;width:100%;margin:0;padding:10px;font:inherit}
+.eb-custom-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.eb-custom-actions{display:flex;gap:8px}
+.eb-custom-actions button{flex:1}
+.eb-custom-error{color:#a02b2b;font-size:12px;min-height:0;margin:6px 0}
+</style></head><body><header><h1>Electric Boyes · House Count</h1><small>Private field test · Shaun only</small></header><main><section class="card" id="login"><h2>Sign in</h2><p class="muted">Use your existing Supabase password.</p><label>Email</label><input id="email" value="shaunayers7@gmail.com" autocomplete="username" type="email"><label>Password</label><input id="password" autocomplete="current-password" type="password"><button class="primary" id="signin">Sign in</button><p id="loginmsg" class="muted"></p></section><section id="app" class="hidden"><div class="row" style="margin-bottom:14px"><span id="status">Connecting...</span><button id="logout">Sign out</button></div><div class="card"><label>House</label><select id="house"></select><div class="row"><div><div class="muted">Total devices</div><div class="total" id="total">0</div></div><div id="houseprogress" class="muted"></div></div><div class="progress"><div id="housebar"></div></div></div><div class="card"><label>Floor</label><select id="floor"></select><div class="row"><label>Room</label><span id="floorprogress" class="muted"></span></div><select id="room"></select><div class="progress"><div id="floorbar"></div></div></div><details class="card" id="planSection"><summary style="font-weight:700">Floor plan reference (optional)</summary><div class="muted" style="margin:10px 0">Reference drawing only. Select rooms from the coloured headers below.</div><div id="floorPlan" class="empty"><img id="floorImage" alt="Floor plan reference" hidden><svg id="roomOutlines" viewBox="0 0 1 1" preserveAspectRatio="none"></svg><div id="floorPins"></div><span id="missingPlan">No reference drawing available</span></div><span id="planState" class="muted" hidden></span><div id="roomChips" hidden></div><p id="planInstructions" hidden></p><div id="planAction" hidden><button id="placeMarker"></button><button id="traceRoom"></button><button id="finishTrace"></button><button id="undoTrace"></button><button id="cancelMarker"></button></div><label id="planUploader" hidden><input type="file" id="uploadPlan" accept="image/jpeg,image/png,image/webp"></label><p id="unmappedNotice" hidden></p><p id="uploadState" hidden></p></details><div id="roomAccordion" aria-label="Rooms on selected floor"></div><div id="roomSticky" class="roomSticky"><div class="roomStickyMeta"><div id="stickyLocation" class="muted"></div><strong id="stickyRoom">Room</strong><span id="stickyCount" class="muted">0 devices</span></div><button id="done" class="roomDone">Mark room complete</button></div><div class="card"><div class="row"><h3 style="margin:0">Box and device counts</h3><strong id="roomtotal">0 devices</strong></div><div id="counters"></div></div><p class="notice">Test version: room lists and cloud counts are available. The original floor-plan images are not included in this secure test yet. Do not use this to replace your existing field records until the iPhone tests pass.</p></section></main><script>
 const URL='https://mwudepnntyjiuprtwols.supabase.co';
 const KEY='sb_publishable_yu0B0pP2UQNplkrClxDRnQ_X3bEjLei';
 const $=x=>document.getElementById(x);
@@ -33,7 +54,11 @@ function current(){return houses[hi]}
 function floors(){return current().data.floors}
 function rooms(){return floors()[fi].rooms}
 function nowRoom(){return rooms()[ri]}
-function count(r){return TYPES.reduce((n,[t,w])=>n+(Number(r.counts?.[t]||0)*w),0)}
+function count(r){
+ const standard=TYPES.reduce((n,[t,w])=>n+(Number(r.counts?.[t]||0)*w),0);
+ const custom=(Array.isArray(r.customDevices)?r.customDevices:[]).reduce((n,d)=>n+Number(d.quantity||0)*Number(d.weight||0),0);
+ return Math.round((standard+custom)*100)/100;
+}
 function option(sel,t,v){const o=document.createElement('option');o.textContent=t;o.value=v;sel.append(o)}
 async function api(path,options){let r=await fetch(URL+path,{...options,headers:{...headers(),...(options?.headers||{})}});if(r.status===401&&auth?.refresh_token){const ref=await fetch(URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:auth.refresh_token})});if(ref.ok){auth=await ref.json();sessionStorage.setItem('eb_test_auth',JSON.stringify(auth));r=await fetch(URL+path,{...options,headers:{...headers(),...(options?.headers||{})}})}}return r}
 async function login(){const email=$('email').value.trim(),password=$('password').value;$('loginmsg').textContent='Signing in...';try{const r=await fetch(URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const a=await r.json();if(!r.ok)throw Error(a.error_description||a.msg||a.message||'Sign in failed');auth=a;sessionStorage.setItem('eb_test_auth',JSON.stringify(auth));await load()}catch(e){auth=null;sessionStorage.removeItem('eb_test_auth');showLogin(e.message)}}
@@ -111,6 +136,87 @@ function installFastTouch(button){
 }
 
 let expandedRooms=new Set();
+
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function customInput(label,type,defaultValue,placeholder){
+ const wrap=el('label','eb-custom-field');
+ wrap.append(el('span','',label));
+ const inp=document.createElement(type==='notes'?'textarea':'input');
+ if(type!=='notes')inp.type=type;
+ if(placeholder)inp.placeholder=placeholder;
+ inp.value=defaultValue??'';
+ if(type==='number'){inp.min='0';inp.step='1';inp.inputMode='numeric'}
+ if(type==='weight'){inp.type='number';inp.min='0';inp.step='.25';inp.inputMode='decimal'}
+ if(type==='notes')inp.rows=2;
+ wrap.append(inp);return [wrap,inp];
+}
+function customForm(room,index,list,existing=null){
+ const form=el('form','eb-custom-form');form.noValidate=true;
+ const [nW,name]=customInput('Device name','text',existing?.name,'e.g. Under-counter strip lights');
+ const [qW,quantity]=customInput('Quantity','number',existing?.quantity??1);
+ const [wW,weight]=customInput('Device value per item','weight',existing?.weight??1);
+ const [notesW,notes]=customInput('Notes (optional)','notes',existing?.notes,'Location, length, transformer, etc.');
+ name.maxLength=80;notes.maxLength=500;
+ const pair=el('div','eb-custom-pair');pair.append(qW,wW);
+ const error=el('div','eb-custom-error');error.setAttribute('role','alert');
+ const buttons=el('div','eb-custom-actions');
+ const save=el('button','primary',existing?'Save changes':'Add device');save.type='submit';
+ const cancel=el('button','', 'Cancel');cancel.type='button';
+ cancel.onclick=()=>form.remove();
+ buttons.append(save,cancel);form.append(nW,pair,notesW,error,buttons);
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const nm=name.value.trim(),qty=Number(quantity.value),wt=Number(weight.value);
+  if(!nm){error.textContent='Enter a device name.';name.focus();return}
+  if(quantity.value===''||!Number.isSafeInteger(qty)||qty<0||qty>100000){error.textContent='Quantity must be a whole number from 0 to 100,000.';return}
+  if(weight.value===''||!Number.isFinite(wt)||wt<0||wt>10000||Math.round(wt*100)!==wt*100){error.textContent='Device value must be 0 to 10,000 in steps of 0.01.';return}
+  room.customDevices??=[];
+  const item={id:existing?.id||('c_'+Date.now()+'_'+Math.random().toString(36).slice(2,9)),name:nm,quantity:qty,weight:wt,notes:notes.value.trim()};
+  if(existing){const i=room.customDevices.findIndex(x=>x.id===existing.id);if(i<0){error.textContent='This item has changed. Reopen it.';return}room.customDevices[i]=item}
+  else room.customDevices.push(item);
+  queueSave(current());refreshNumbers();renderRoomAccordion();
+ };
+ list.append(form);name.focus();
+}
+function renderCustomDevices(body,room,index){
+ const section=el('section','eb-custom-section');
+ section.append(el('h4','eb-custom-title','Special / custom devices'));
+ const items=el('div','eb-custom-items');
+ (Array.isArray(room.customDevices)?room.customDevices:[]).forEach(item=>{
+  const line=el('div','eb-custom-item');
+  const info=el('div','eb-custom-info');
+  info.append(el('strong','',item.name));
+  info.append(el('small','',String(item.quantity)+' × '+String(item.weight)+' = '+String(Math.round(item.quantity*item.weight*100)/100)+' devices'));
+  if(item.notes)info.append(el('p','',item.notes));
+  const controls=el('div','eb-custom-item-buttons');
+  const minus=el('button','','−');minus.type='button';minus.disabled=!(item.quantity>0);
+  const qty=el('strong','',String(item.quantity));
+  const plus=el('button','','+');plus.type='button';
+  function delta(n){
+   item.quantity=Math.max(0,Number(item.quantity)+n);
+   qty.textContent=String(item.quantity);minus.disabled=item.quantity===0;
+   const summary=info.querySelector('small');
+   summary.textContent=item.quantity+' × '+item.weight+' = '+(Math.round(item.quantity*item.weight*100)/100)+' devices';
+   refreshNumbers();queueSave(current());
+  }
+  minus.onclick=()=>delta(-1);plus.onclick=()=>delta(1);
+  installFastTouch(minus);installFastTouch(plus);
+  const edit=el('button','eb-custom-edit','Edit');edit.type='button';
+  edit.onclick=()=>{if(line.querySelector('form'))return;customForm(room,index,line,item)};
+  const remove=el('button','eb-custom-remove','Remove');remove.type='button';
+  remove.onclick=()=>{
+   if(!confirm('Remove '+item.name+' from this room?'))return;
+   room.customDevices=room.customDevices.filter(x=>x.id!==item.id);
+   refreshNumbers();queueSave(current());renderRoomAccordion();
+  };
+  controls.append(minus,qty,plus,edit,remove);line.append(info,controls);items.append(line);
+ });
+ section.append(items);
+ const add=el('button','eb-add-custom','+ Add custom device');add.type='button';
+ add.onclick=()=>{if(section.querySelector(':scope > form'))return;customForm(room,index,section)};
+ section.append(add);body.append(section);
+}
+
 function renderRoomAccordion(){
  const container=$('roomAccordion');container.replaceChildren();
  rooms().forEach((room,index)=>{
@@ -142,6 +248,7 @@ function renderRoomAccordion(){
     installFastTouch(minus);installFastTouch(plus);
     buttons.append(minus,qty,plus);row.append(label,buttons);body.append(row);
    });
+   renderCustomDevices(body,room,index);
    const footer=document.createElement('div');footer.className='eb-room-complete-footer';
    const label=document.createElement('div');label.className='eb-complete-label';label.textContent=room.done?'This room is marked complete.':'Finished counting this room?';
    const done=document.createElement('button');done.type='button';done.className='roomDone'+(room.done?' isDone':'');
