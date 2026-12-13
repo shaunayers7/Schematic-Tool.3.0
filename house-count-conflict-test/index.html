@@ -119,6 +119,8 @@ function openCachedHouses(){
  for(const h of houses){
   const pending=cacheRead(pendingKey(h.id));
   if(pending?.data){h.data=pending.data;h.revision=pending.revision;cloudPending.set(h.id,h)}
+  const baseline=cacheRead(baseKey(h.id));if(baseline)baseSnapshots.set(h.id,baseline);
+  const conflicts=cacheRead(conflictsKey(h.id));if(conflicts?.length){detailedConflicts.set(h.id,conflicts);cloudConflicts.add(h.id)}
  }
  offlineLoaded=true;
  $('login').classList.add('hidden');$('app').classList.remove('hidden');
@@ -160,16 +162,17 @@ async function load(){
   if(!res.ok)throw Error('Could not load houses ('+res.status+')');
   const server=await res.json();if(!server.length)throw Error('No houses found');
   houses=server.map(h=>{
-   const pending=cacheRead(pendingKey(h.id));
-   if(!pending?.data)return h;
-   // Never overwrite the phone's unsynced counts with a cloud download.
+   const remote=copy(h),pending=cacheRead(pendingKey(h.id));
+   const baseline=cacheRead(baseKey(h.id));
+   if(baseline)baseSnapshots.set(h.id,baseline);
+   if(!pending?.data){confirmed(h,remote.data);return h}
    cloudPending.set(h.id,h);
-   if(pending.revision===h.revision){h.data=pending.data}
-   else if(JSON.stringify(pending.data)===JSON.stringify(h.data)){
-    cacheRemove(pendingKey(h.id));cloudPending.delete(h.id);
-   }else{
-    h.data=pending.data;h.revision=pending.revision;cloudConflicts.add(h.id);
-   }
+   const conflicts=cacheRead(conflictsKey(h.id));
+   if(conflicts?.length){detailedConflicts.set(h.id,conflicts);cloudConflicts.add(h.id);remoteSnapshots.set(h.id,remote);h.data=pending.data;h.revision=pending.revision;return h}
+   if(eq(pending.data,remote.data)){cacheRemove(pendingKey(h.id));cloudPending.delete(h.id);confirmed(h,remote.data);return h}
+   h.data=pending.data;h.revision=pending.revision;
+   if(pending.revision===remote.revision)return h;
+   reconcileStale(h,remote);
    return h;
   });
   cacheWrite('houses',server.map(h=>({id:h.id,name:h.name,data:h.data,revision:h.revision})));
@@ -411,7 +414,7 @@ function conflictInRoom(hid,fi,ri){
 function markFieldConflicts(h,remote,result){
  detailedConflicts.set(h.id,result.conflicts);
  cacheWrite(conflictsKey(h.id),result.conflicts);
- remoteSnapshots.set(h.id,copy(remote.data));
+ remoteSnapshots.set(h.id,copy(remote));
  cloudConflicts.add(h.id);cloudPending.set(h.id,h);
  persistLocalPending(h);
  renderConflictPanel();
@@ -444,7 +447,7 @@ function conflictResolve(h,c,choice,value){
  detailedConflicts.set(h.id,remaining);cacheWrite(conflictsKey(h.id),remaining);
  if(!remaining.length){
   cloudConflicts.delete(h.id);
-  confirmed(h,remote);h.revision=remoteSnapshots.get(h.id).revision||h.revision;
+  confirmed(h,remote.data);h.revision=remote.revision;
   queueSave(h);
  }else persistLocalPending(h);
  render();renderConflictPanel();
@@ -511,10 +514,12 @@ async function flushSave(h){
   if(!r.ok)throw Error('HTTP '+r.status);
   const rows=await r.json();
   if(!rows.length){
-   // Do not discard local changes if another device changed the cloud copy.
-   cloudConflicts.add(h.id);message('Sync conflict · local changes preserved. Contact support.');return;
+   const fresh=await api('/rest/v1/eb_count_test_houses?id=eq.'+encodeURIComponent(h.id)+'&select=id,name,data,revision');
+   if(!fresh.ok)throw Error('Could not retrieve conflict data');
+   const remote=(await fresh.json())[0];if(!remote)throw Error('House missing during sync');
+   reconcileStale(h,remote);return;
   }
-  h.revision=rows[0].revision;
+  confirmed(h,snapshot);h.revision=rows[0].revision;
   if((changeSerial.get(h.id)||0)===serial){
    cloudPending.delete(h.id);cacheRemove(pendingKey(h.id));storeHouse(h);
    message('Saved to cloud ✓');
@@ -635,12 +640,12 @@ async function refreshSync(automatic=false){
     const keep=local||onPhone||remote;
     if(local&&onPhone&&local!==remote)keep.data=local.data;
     cloudPending.set(remote.id,keep);
-    if(remote.revision!==keep.revision&&JSON.stringify(remote.data)!==JSON.stringify(keep.data))
-      cloudConflicts.add(remote.id);
+    if(remote.revision!==keep.revision&&!eq(remote.data,keep.data)&&!cloudConflicts.has(remote.id))
+      reconcileStale(keep,remote);
     storeHouse(keep);
     return keep;
    }
-   synced.push(remote);storeHouse(remote);return remote;
+   synced.push(remote);confirmed(remote,remote.data);storeHouse(remote);return remote;
   });
   cacheWrite('houses',houses.map(h=>({id:h.id,name:h.name,data:h.data,revision:h.revision})));
   hi=Math.max(0,houses.findIndex(h=>h.id===selectedHouseId));
