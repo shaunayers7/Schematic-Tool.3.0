@@ -20,7 +20,7 @@
 .eb-room:not(:has(.eb-room-body)) .eb-room-header{border-radius:12px}
 #roomChips{display:none}
 #floorPins{display:none}
-</style></head><body><header><h1>Electric Boyes · House Count</h1><small>Private field test · Shaun only</small></header><main><section class="card" id="login"><h2>Sign in</h2><p class="muted">Use your existing Supabase password.</p><label>Email</label><input id="email" value="shaunayers7@gmail.com" autocomplete="username" type="email"><label>Password</label><input id="password" autocomplete="current-password" type="password"><button class="primary" id="signin">Sign in</button><p id="loginmsg" class="muted"></p></section><section id="app" class="hidden"><div class="row" style="margin-bottom:14px"><span id="status">Connecting...</span><button id="logout">Sign out</button></div><div class="card"><label>House</label><select id="house"></select><div class="row"><div><div class="muted">Total devices</div><div class="total" id="total">0</div></div><div id="houseprogress" class="muted"></div></div><div class="progress"><div id="housebar"></div></div></div><div class="card"><label>Floor</label><select id="floor"></select><div class="row"><label>Room</label><span id="floorprogress" class="muted"></span></div><select id="room"></select><div class="progress"><div id="floorbar"></div></div></div><div class="card" id="planSection"><div class="row"><h3 style="margin:0">Floor plan · tap a room</h3><span id="planState" class="muted"></span></div><div id="floorPlan" class="empty" style="margin-top:12px"><img id="floorImage" alt="Floor plan" hidden><svg id="roomOutlines" viewBox="0 0 1 1" preserveAspectRatio="none"></svg><div id="floorPins"></div><span id="missingPlan">No floor plan uploaded yet</span></div><div id="roomChips"></div><p id="planInstructions" class="muted">Choose a room below. Green means marked complete.</p><div id="planAction"><button id="placeMarker">Place selected room marker</button><button id="traceRoom">Trace room edges</button><button id="finishTrace" hidden>Finish outline</button><button id="undoTrace" hidden>Undo corner</button><button id="cancelMarker" hidden>Cancel</button></div><label id="planUploader" class="muted">Floor plan image (JPG, PNG or WebP)<input type="file" id="uploadPlan" accept="image/jpeg,image/png,image/webp"></label><p id="unmappedNotice" class="notice"></p><p class="notice" id="uploadState">Private upload · only authorized accounts can retrieve the drawing.</p></div><div id="roomAccordion" aria-label="Rooms on selected floor"></div><div id="roomSticky" class="roomSticky"<div class="roomStickyMeta"><div id="stickyLocation" class="muted"></div><strong id="stickyRoom">Room</strong><span id="stickyCount" class="muted">0 devices</span></div><button id="done" class="roomDone">Mark room complete</button></div><div class="card"><div class="row"><h3 style="margin:0">Box and device counts</h3><strong id="roomtotal">0 devices</strong></div><div id="counters"></div></div><p class="notice">Test version: room lists and cloud counts are available. The original floor-plan images are not included in this secure test yet. Do not use this to replace your existing field records until the iPhone tests pass.</p></section></main><script>
+#planSection{margin-bottom:14px}#planSection summary{cursor:pointer;touch-action:manipulation}#floorPlan{pointer-events:none}#roomOutlines{display:none}#floorPins{display:none}#roomChips{display:none}#roomSticky,#counters{display:none}#roomAccordion .eb-room-body{padding:4px 12px 12px}#roomAccordion .eb-room-body .counter{display:flex}#roomAccordion .roomDone{background:#21634e;color:white;padding:11px;border-color:#21634e;width:100%;margin-top:10px}#roomAccordion .roomDone.isDone{background:#d5f2e1;color:#18633e}.eb-room-header{background:#d1e5ed}.eb-room-header.expanded:not(.complete){background:#1b637f}.eb-room-header.complete{background:#24824f}.eb-room-body .counter{border-bottom:1px solid #e9efeb}.eb-room-body .counter strong{font-variant-numeric:tabular-nums}</style></head><body><header><h1>Electric Boyes · House Count</h1><small>Private field test · Shaun only</small></header><main><section class="card" id="login"><h2>Sign in</h2><p class="muted">Use your existing Supabase password.</p><label>Email</label><input id="email" value="shaunayers7@gmail.com" autocomplete="username" type="email"><label>Password</label><input id="password" autocomplete="current-password" type="password"><button class="primary" id="signin">Sign in</button><p id="loginmsg" class="muted"></p></section><section id="app" class="hidden"><div class="row" style="margin-bottom:14px"><span id="status">Connecting...</span><button id="logout">Sign out</button></div><div class="card"><label>House</label><select id="house"></select><div class="row"><div><div class="muted">Total devices</div><div class="total" id="total">0</div></div><div id="houseprogress" class="muted"></div></div><div class="progress"><div id="housebar"></div></div></div><div class="card"><label>Floor</label><select id="floor"></select><div class="row"><label>Room</label><span id="floorprogress" class="muted"></span></div><select id="room"></select><div class="progress"><div id="floorbar"></div></div></div><details class="card" id="planSection"><summary style="font-weight:700">Floor plan reference (optional)</summary><div class="muted" style="margin:10px 0">Reference drawing only. Select rooms from the coloured headers below.</div><div id="floorPlan" class="empty"><img id="floorImage" alt="Floor plan reference" hidden><svg id="roomOutlines" viewBox="0 0 1 1" preserveAspectRatio="none"></svg><div id="floorPins"></div><span id="missingPlan">No reference drawing available</span></div><span id="planState" class="muted" hidden></span><div id="roomChips" hidden></div><p id="planInstructions" hidden></p><div id="planAction" hidden><button id="placeMarker"></button><button id="traceRoom"></button><button id="finishTrace"></button><button id="undoTrace"></button><button id="cancelMarker"></button></div><label id="planUploader" hidden><input type="file" id="uploadPlan" accept="image/jpeg,image/png,image/webp"></label><p id="unmappedNotice" hidden></p><p id="uploadState" hidden></p></details><div id="roomAccordion" aria-label="Rooms on selected floor"></div><div id="roomSticky" class="roomSticky"><div class="roomStickyMeta"><div id="stickyLocation" class="muted"></div><strong id="stickyRoom">Room</strong><span id="stickyCount" class="muted">0 devices</span></div><button id="done" class="roomDone">Mark room complete</button></div><div class="card"><div class="row"><h3 style="margin:0">Box and device counts</h3><strong id="roomtotal">0 devices</strong></div><div id="counters"></div></div><p class="notice">Test version: room lists and cloud counts are available. The original floor-plan images are not included in this secure test yet. Do not use this to replace your existing field records until the iPhone tests pass.</p></section></main><script>
 const URL='https://mwudepnntyjiuprtwols.supabase.co';
 const KEY='sb_publishable_yu0B0pP2UQNplkrClxDRnQ_X3bEjLei';
 const $=x=>document.getElementById(x);
@@ -41,7 +41,7 @@ async function load(){const member=await api('/rest/v1/eb_count_test_members?sel
 
 let selectedPlanUrl=null,placingMarker=false,tracingRoom=false,traceCorners=[];
 function planPath(){return current().id+'/floor-'+fi+'.'+(floors()[fi].planExt||'jpg')}
-function selectRoom(i){ri=i;placingMarker=false;tracingRoom=false;traceCorners=[];render();document.getElementById('roomSticky').scrollIntoView({block:'start',behavior:'smooth'})}
+function selectRoom(i){ri=i;expandedRooms.add(i);renderRoomAccordion();document.getElementById('roomAccordion').querySelectorAll('.eb-room')[i]?.scrollIntoView({block:'start',behavior:'smooth'})}
 async function drawPlan(){
  const floor=floors()[fi],img=$('floorImage'),wrap=$('floorPlan'),pins=$('floorPins'),chips=$('roomChips'),outlines=$('roomOutlines');
  const old=wrap.dataset.key||'', next=floor.planPath||'';
@@ -110,25 +110,43 @@ function installFastTouch(button){
  button.addEventListener('touchcancel',()=>start=null);
 }
 
+let expandedRooms=new Set();
 function renderRoomAccordion(){
- const container=$('roomAccordion');
- const sticky=$('roomSticky'),counterCard=$('counters').closest('.card');
- // Keep the existing counter controls; do not duplicate or replace them when tapping.
- container.replaceChildren();
+ const container=$('roomAccordion');container.replaceChildren();
  rooms().forEach((room,index)=>{
-  const section=document.createElement('section');section.className='eb-room';
+  const section=document.createElement('section');section.className='eb-room';section.dataset.room=index;
   const head=document.createElement('button');head.type='button';
-  head.className='eb-room-header'+(room.done?' complete':'')+(index===ri?' expanded':'');
-  head.setAttribute('aria-expanded',String(index===ri));
+  const open=expandedRooms.has(index);
+  head.className='eb-room-header'+(room.done?' complete':'')+(open?' expanded':'');
+  head.setAttribute('aria-expanded',String(open));
   const title=document.createElement('span');
   title.innerHTML='<span class="eb-room-title"></span><span class="eb-room-sub"></span>';
   title.querySelector('.eb-room-title').textContent=room.name;
   title.querySelector('.eb-room-sub').textContent=count(room)+' devices · '+(room.done?'Complete':'Not complete');
-  const arrow=document.createElement('span');arrow.className='eb-room-chevron';arrow.textContent=index===ri?'⌃':'⌄';
+  const arrow=document.createElement('span');arrow.className='eb-room-chevron';arrow.textContent=open?'⌃':'⌄';
   head.append(title,arrow);
-  head.onclick=()=>{if(index===ri)return;ri=index;render();requestAnimationFrame(()=>{const active=$('roomAccordion').querySelectorAll('.eb-room')[index];active?.scrollIntoView({block:'start',behavior:'smooth'})})};
+  head.onclick=()=>{if(open)expandedRooms.delete(index);else expandedRooms.add(index);ri=index;renderRoomAccordion()};
   section.append(head);
-  if(index===ri){const body=document.createElement('div');body.className='eb-room-body';body.append(sticky,counterCard);section.append(body)}
+  if(open){
+   const body=document.createElement('div');body.className='eb-room-body';
+   TYPES.forEach(([type,weight])=>{
+    const row=document.createElement('div');row.className='counter';row.dataset.type=type;
+    const label=document.createElement('span');label.textContent=type+' · '+weight+' device'+(weight===1?'':'s');
+    const buttons=document.createElement('div');buttons.className='buttons';
+    const minus=document.createElement('button');minus.textContent='−';minus.type='button';
+    const qty=document.createElement('strong');qty.textContent=room.counts?.[type]||0;
+    const plus=document.createElement('button');plus.textContent='+';plus.type='button';
+    minus.disabled=!(room.counts?.[type]>0);
+    minus.onclick=()=>modifyRoom(index,type,-1);
+    plus.onclick=()=>modifyRoom(index,type,1);
+    installFastTouch(minus);installFastTouch(plus);
+    buttons.append(minus,qty,plus);row.append(label,buttons);body.append(row);
+   });
+   const done=document.createElement('button');done.type='button';done.className='roomDone'+(room.done?' isDone':'');
+   done.textContent=room.done?'Completed ✓ · Undo':'Done with room';
+   done.onclick=()=>{room.done=!room.done;refreshNumbers();queueSave(current());renderRoomAccordion()};
+   body.append(done);section.append(body);
+  }
   container.append(section);
  });
 }
@@ -141,6 +159,16 @@ function updateAccordionNumbers(){
   const info=row.querySelector('.eb-room-sub');
   if(info)info.textContent=count(r)+' devices · '+(r.done?'Complete':'Not complete');
  });
+}
+function modifyRoom(index,type,delta){
+ const room=rooms()[index];room.counts??={};
+ const before=Number(room.counts[type]||0),next=Math.max(0,before+delta);
+ if(next===before)return;
+ room.counts[type]=next;
+ const section=$('roomAccordion').querySelector('[data-room="'+index+'"]');
+ const row=Array.from(section?.querySelectorAll('.counter')||[]).find(r=>r.dataset.type===type);
+ if(row){row.querySelector('strong').textContent=next;row.querySelector('button').disabled=next===0}
+ refreshNumbers();queueSave(current());
 }
 function render(){if(!houses.length)return;hi=Math.min(hi,houses.length-1);$('house').replaceChildren();houses.forEach((h,i)=>option($('house'),h.name,i));$('house').value=hi;fi=Math.min(fi,floors().length-1);$('floor').replaceChildren();floors().forEach((f,i)=>option($('floor'),f.name,i));$('floor').value=fi;ri=Math.min(ri,rooms().length-1);$('room').replaceChildren();rooms().forEach((r,i)=>option($('room'),r.name,i));$('room').value=ri;const all=floors().flatMap(f=>f.rooms),complete=all.filter(r=>r.done).length,fdone=rooms().filter(r=>r.done).length,total=all.reduce((a,r)=>a+count(r),0);$('total').textContent=total;$('houseprogress').textContent=complete+'/'+all.length+' rooms';$('floorprogress').textContent=fdone+'/'+rooms().length+' done';$('housebar').style.width=(all.length?100*complete/all.length:0)+'%';$('floorbar').style.width=(rooms().length?100*fdone/rooms().length:0)+'%';$('roomtotal').textContent=count(nowRoom())+' devices';$('stickyLocation').textContent=current().name+' · '+floors()[fi].name;$('stickyRoom').textContent=nowRoom().name;$('stickyCount').textContent=count(nowRoom())+' devices';$('done').textContent=nowRoom().done?'Done ✓ · Undo':'Done with room';$('done').classList.toggle('isDone',!!nowRoom().done);$('counters').replaceChildren();for(const [type,weight] of TYPES){const d=document.createElement('div');d.className='counter';d.dataset.type=type;const lbl=document.createElement('span');lbl.textContent=type+' · '+weight+' device'+(weight===1?'':'s');const group=document.createElement('div');group.className='buttons';const minus=document.createElement('button');minus.textContent='−';const n=document.createElement('strong');n.textContent=nowRoom().counts?.[type]||0;const plus=document.createElement('button');plus.textContent='+';minus.disabled=!(nowRoom().counts?.[type]>0);plus.disabled=false;minus.onclick=()=>modify(type,-1);plus.onclick=()=>modify(type,1);installFastTouch(minus);installFastTouch(plus);group.append(minus,n,plus);d.append(lbl,group);$('counters').append(d)}$('done').disabled=false;renderRoomAccordion();drawPlan()}
 
@@ -199,6 +227,6 @@ function modify(t,delta){
  if(row){row.querySelector('strong').textContent=next;row.querySelector('button').disabled=(next===0)}
  refreshNumbers();queueSave(current());
 }
-document.addEventListener('dblclick',e=>{if(e.target.closest('.counter button'))e.preventDefault()},{passive:false});$('signin').onclick=login;$('password').onkeydown=e=>{if(e.key==='Enter')login()};$('logout').onclick=async()=>{for(const h of [...cloudPending.values()])await flushSave(h);if(cloudPending.size){alert('Some edits are not saved to cloud yet. Keep this tab open to retry.');return}auth=null;sessionStorage.removeItem('eb_test_auth');showLogin('Signed out')};$('house').onchange=e=>{hi=Number(e.target.value);fi=ri=0;render()};$('floor').onchange=e=>{fi=Number(e.target.value);ri=0;render()};$('room').onchange=e=>{ri=Number(e.target.value);render()};$('done').onclick=()=>{nowRoom().done=!nowRoom().done;refreshNumbers();queueSave(current());drawPlan()};
+document.addEventListener('dblclick',e=>{if(e.target.closest('.counter button'))e.preventDefault()},{passive:false});$('signin').onclick=login;$('password').onkeydown=e=>{if(e.key==='Enter')login()};$('logout').onclick=async()=>{for(const h of [...cloudPending.values()])await flushSave(h);if(cloudPending.size){alert('Some edits are not saved to cloud yet. Keep this tab open to retry.');return}auth=null;sessionStorage.removeItem('eb_test_auth');showLogin('Signed out')};$('house').onchange=e=>{hi=Number(e.target.value);fi=ri=0;expandedRooms.clear();render()};$('floor').onchange=e=>{fi=Number(e.target.value);ri=0;expandedRooms.clear();render()};$('room').onchange=e=>{ri=Number(e.target.value);expandedRooms.add(ri);render()};$('done').onclick=()=>{nowRoom().done=!nowRoom().done;refreshNumbers();queueSave(current());drawPlan()};
 (async()=>{try{auth=JSON.parse(sessionStorage.getItem('eb_test_auth')||'null');if(auth)await load()}catch(e){showLogin(e.message)}})();
 </script></body></html>
