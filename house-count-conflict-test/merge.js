@@ -50,3 +50,28 @@ function resolveConflict(merged,conflict,choice,numberValue){
  else throw Error('Structural conflict requires human review');
  return out;
 }
+
+
+function compareLegacyHouse(phone,cloud){
+ const merged=copy(cloud),conflicts=[];
+ const pf=phone.floors||[],cf=cloud.floors||[];
+ if(pf.length!==cf.length)return {merged,conflicts:[{path:'legacy',label:'Floor list differs; inspect manually',base:null,local:null,remote:null}]};
+ for(let fi=0;fi<pf.length;fi++){
+  const pr=pf[fi].rooms||[],cr=cf[fi].rooms||[];
+  if(pr.length!==cr.length)return {merged,conflicts:[{path:'legacy',label:'Room list differs; inspect manually',base:null,local:null,remote:null}]};
+  for(let ri=0;ri<pr.length;ri++){
+   const a=pr[ri],b=cr[ri],id=fi+'/'+ri;
+   if(a.name!==b.name)return {merged,conflicts:[{path:'legacy',label:'Room identity differs; inspect manually',base:null,local:null,remote:null}]};
+   for(const type of new Set([...Object.keys(a.counts||{}),...Object.keys(b.counts||{})])){
+    const av=Number(a.counts?.[type]||0),bv=Number(b.counts?.[type]||0);
+    if(av!==bv)conflicts.push({path:'count/'+id+'/'+type,label:a.name+' / '+type,base:null,local:av,remote:bv});
+   }
+   if(!!a.done!==!!b.done)conflicts.push({path:'done/'+id,label:a.name+' / completion',base:null,local:!!a.done,remote:!!b.done});
+   const am=new Map((a.customDevices||[]).map(x=>[x.id,x])),bm=new Map((b.customDevices||[]).map(x=>[x.id,x]));
+   for(const key of new Set([...am.keys(),...bm.keys()])){
+    if(!eq(am.get(key),bm.get(key)))conflicts.push({path:'custom/'+id+'/'+key,label:a.name+' / custom '+(am.get(key)?.name||bm.get(key)?.name||key),base:null,local:copy(am.get(key)),remote:copy(bm.get(key))});
+   }
+  }
+ }
+ return {merged,conflicts};
+}
