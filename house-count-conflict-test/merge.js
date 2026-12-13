@@ -23,6 +23,12 @@ function mergeHouse(base,local,remote){
     choose('count/'+id+'/'+type,b.name+' / '+type,before,phone,cloud,value=>{m.counts[type]=value});
    }
    choose('done/'+id,b.name+' / completion',!!b.done,!!l.done,!!r.done,v=>{m.done=v});
+   const localItemChange=!eq(l.counts||{},b.counts||{})||!eq(l.customDevices||[],b.customDevices||[]);
+   const remoteItemChange=!eq(r.counts||{},b.counts||{})||!eq(r.customDevices||[],b.customDevices||[]);
+   if((!b.done && r.done && localItemChange)||(!b.done && l.done && remoteItemChange)){
+    conflicts.push({path:'completion-review/'+id,label:b.name+' / completion requires checking new counts',base:!!b.done,local:!!l.done,remote:!!r.done});
+    m.done=false;
+   }
    const bm=new Map((b.customDevices||[]).map(x=>[x.id,x])),lm=new Map((l.customDevices||[]).map(x=>[x.id,x])),rm=new Map((r.customDevices||[]).map(x=>[x.id,x]));
    const out=new Map([...rm].map(([key,v])=>[key,copy(v)]));
    const ids=new Set([...bm.keys(),...lm.keys(),...rm.keys()]);
