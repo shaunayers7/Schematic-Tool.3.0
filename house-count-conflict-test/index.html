@@ -1,0 +1,696 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#f8fafc"><title>Electric Boyes House Count CONFLICT QA</title><style>
+:root{font:16px -apple-system,BlinkMacSystemFont,Arial;color:#182433;background:#f5f7f8}*{box-sizing:border-box}body{margin:0}header{background:#fff;padding:18px 16px;border-bottom:1px solid #e5e9ec}header h1{font-size:20px;margin:0}header small{color:#64748b}main{max-width:650px;margin:auto;padding:16px}.card{background:#fff;border:1px solid #e1e5e9;border-radius:14px;padding:16px;margin:0 0 12px;box-shadow:0 1px 2px #00000005}label{display:block;font-weight:650;margin-bottom:7px}input,select,button{font:inherit}input,select{width:100%;background:white;padding:12px;border:1px solid #cbd5e1;border-radius:9px;margin:0 0 14px}button,select,input{touch-action:manipulation}button{border:1px solid #d1d9df;border-radius:10px;background:#fff;color:#162b37;padding:11px 14px;font-weight:650}button.primary{background:#21634e;color:white;border-color:#21634e}button:disabled{opacity:.45}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.muted{color:#687787;font-size:13px}.progress{height:7px;background:#e8edeb;overflow:hidden;border-radius:20px;margin:10px 0}.progress>div{height:100%;background:#35a475;transition:width .2s}.counter{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #edf0f2;padding:12px 0}.counter:first-child{border-top:0}.counter button{font-size:20px;width:44px;height:44px;padding:0}.counter strong{min-width:26px;text-align:center;display:inline-block}.counter .buttons{display:flex;align-items:center;gap:10px}.hidden{display:none}#status{font-size:12px;color:#53677a}#login{max-width:430px;margin:45px auto}.total{font-size:28px;font-weight:760}.roomDone{background:#edf8f1;border:1px solid #b5dcc6;color:#18563b}.notice{font-size:12px;color:#6b7785}
+#planSection{margin-top:12px}#floorPlan{position:relative;background:#f1f5f4;border-radius:12px;overflow:hidden;touch-action:pan-x pan-y pinch-zoom}#floorImage{display:block;width:100%;height:auto}#floorPins{position:absolute;inset:0;pointer-events:none}#floorPins button{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);min-width:36px;min-height:36px;padding:5px 7px;background:#fff;color:#183728;border:2px solid #6d9c86;font-size:12px;box-shadow:0 2px 5px #0003;touch-action:manipulation}#floorPins button.complete{background:#30a46c;color:white;border-color:#188451}#floorPins button.selected{outline:3px solid #1f6b4f;outline-offset:1px}#roomChips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}#roomChips button{font-size:13px;padding:9px;background:#fff}#roomChips button.selected{background:#e1f4e9;border-color:#24845a}#roomChips button.complete{background:#2c9861;color:white;border-color:#19804e}#floorPlan.empty{min-height:65px;display:flex;align-items:center;justify-content:center;color:#65717a}#floorPlan.uploading{opacity:.6}#planUploader{display:block;margin-top:10px}#planUploader input{margin:6px 0 8px}#planInstructions{margin:6px 0 0}#planAction{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#planAction button{font-size:13px}.planMsg{color:#607181;font-size:12px}.roomSticky{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #ccdcd5;border-radius:12px;box-shadow:0 3px 12px #0c2a191b;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 11px;margin:0 0 10px}.roomStickyMeta{display:flex;flex-direction:column;gap:2px;min-width:0}.roomStickyMeta strong{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55vw}.roomSticky .roomDone{background:#21634e;color:#fff;border-color:#21634e;min-width:105px;max-width:142px;line-height:1.15;font-size:13px;flex:none;padding:10px}.roomSticky .roomDone.isDone{background:#d5f2e1;color:#18633e;border-color:#6bbf90}.roomSticky .muted{font-size:11px}.counter button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:contain;cursor:pointer}html{touch-action:manipulation} .counter strong{font-variant-numeric:tabular-nums}#roomOutlines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}#roomOutlines polygon{pointer-events:auto;stroke:#11664a;stroke-width:.004;vector-effect:non-scaling-stroke;fill:rgba(20,99,73,.08)}#roomOutlines polygon.complete{fill:rgba(28,174,94,.43);stroke:#168347;stroke-width:.006}#roomOutlines polygon.selected{stroke:#eb8b21;stroke-width:.009;fill:rgba(255,166,47,.19)}#roomOutlines.editing polygon{pointer-events:none}#floorPlan.tracing #floorImage{cursor:crosshair;touch-action:manipulation}#traceControls{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#traceControls button{font-size:13px}#unmappedNotice{margin-top:8px}
+/* Floor-wide room accordion. Active room stays sticky above the counter list. */
+#roomAccordion{display:flex;flex-direction:column;gap:9px;margin-bottom:12px}
+.eb-room{border:1px solid #ccd9d5;background:white;border-radius:13px;overflow:clip}
+.eb-room-header{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;border:0;border-radius:0;text-align:left;padding:15px 14px;color:#183e42;background:#d9ebef;min-height:65px;touch-action:manipulation}
+.eb-room-header .eb-room-title{font-weight:780;font-size:16px}
+.eb-room-header .eb-room-sub{display:block;color:#365a65;font-weight:520;font-size:12px;margin-top:3px}
+.eb-room-header .eb-room-chevron{font-size:22px;font-weight:700}
+.eb-room-header.complete{background:#237c52;color:white}
+.eb-room-header.complete .eb-room-sub{color:#e5f7ea}
+.eb-room-header.expanded:not(.complete){background:#235e75;color:white}
+.eb-room-header.expanded:not(.complete) .eb-room-sub{color:#e5f4f8}
+.eb-room-body{padding:9px 10px 12px;background:#fff}
+.eb-room-body>.roomSticky{top:0;z-index:35;position:sticky;background:#f5fbf9}
+.eb-room-body>.card{border:none;box-shadow:none;padding:4px 6px;margin:0}
+.eb-room{overflow:visible}
+.eb-room-header{border-radius:12px 12px 0 0}
+.eb-room:not(:has(.eb-room-body)) .eb-room-header{border-radius:12px}
+#roomChips{display:none}
+#floorPins{display:none}
+#planSection{margin-bottom:14px}#planSection summary{cursor:pointer;touch-action:manipulation}#floorPlan{pointer-events:none}#roomOutlines{display:none}#floorPins{display:none}#roomChips{display:none}#roomSticky,#counters{display:none}#roomAccordion .eb-room-body{padding:4px 12px 12px}#roomAccordion .eb-room-body .counter{display:flex}#roomAccordion .roomDone{background:#21634e;color:white;padding:11px;border-color:#21634e;width:100%;margin-top:10px}#roomAccordion .roomDone.isDone{background:#d5f2e1;color:#18633e}.eb-room-header{background:#d1e5ed}.eb-room-header.expanded:not(.complete){background:#1b637f}.eb-room-header.complete{background:#24824f}.eb-room-body .counter{border-bottom:1px solid #e9efeb}.eb-room-body .counter strong{font-variant-numeric:tabular-nums}.eb-room-complete-footer{margin-top:14px;padding:13px 10px 10px;border-top:2px solid #d8e5dc;background:#eef7f1;border-radius:10px;text-align:center}.eb-complete-label{font-size:13px;font-weight:650;color:#35624b;margin-bottom:9px}.eb-room-complete-footer .roomDone{display:block;width:100%;min-height:52px;font-size:16px;font-weight:800;background:#19834c;color:#fff;border-color:#137344}.eb-room-complete-footer .roomDone.isDone{background:#c6efda;color:#115a35;border-color:#8acda9}
+.eb-custom-section{margin:16px 0 8px;padding:12px;border:1px solid #b9d7e6;border-radius:12px;background:#f0f8fc}
+.eb-custom-title{font-size:15px;color:#1d5871;margin:0 0 10px}
+.eb-custom-item{padding:10px 0;border-top:1px solid #d1e4ed}
+.eb-custom-info{display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+.eb-custom-info strong{font-size:14px;color:#1c4054}
+.eb-custom-info small{font-size:12px;color:#546d7c}
+.eb-custom-info p{font-size:12px;white-space:pre-wrap;margin:4px 0;color:#4a6070}
+.eb-custom-item-buttons{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:7px}
+.eb-custom-item-buttons>button{padding:7px 10px;font-size:14px;min-height:38px}
+.eb-custom-item-buttons>strong{min-width:24px;text-align:center}
+.eb-custom-remove{color:#a13232;border-color:#d7a3a3}
+.eb-add-custom{display:block;width:100%;border:1px dashed #4687aa;background:#fff;color:#176180;padding:12px}
+.eb-custom-form{margin:10px 0;border:1px solid #abc9da;border-radius:10px;background:white;padding:12px}
+.eb-custom-field{font-size:13px;display:block;margin-bottom:8px}
+.eb-custom-field>span{display:block;margin-bottom:5px}
+.eb-custom-field input,.eb-custom-field textarea{display:block;width:100%;margin:0;padding:10px;font:inherit}
+.eb-custom-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.eb-custom-actions{display:flex;gap:8px}
+.eb-custom-actions button{flex:1}
+.eb-custom-error{color:#a02b2b;font-size:12px;min-height:0;margin:6px 0}
+
+/* iPhone field usability: avoid focus zoom and accidental double-tap scaling. */
+html,body{width:100%;overflow-x:hidden}
+input,textarea,select{font-size:16px!important;touch-action:manipulation}
+button,summary,.counter,.eb-room-header,.eb-custom-section{touch-action:manipulation}
+.eb-custom-field input,.eb-custom-field textarea{font-size:16px!important}
+.syncActions{display:flex;gap:7px;align-items:center;flex-shrink:0}.syncActions button{font-size:13px;padding:9px 10px}.syncActions #syncNow{min-width:116px}.syncActions #syncNow:disabled{opacity:.65}#status{min-width:0;overflow-wrap:anywhere}#syncComparison{border:2px solid #cf8a38;background:#fffaf2;padding:13px;margin-bottom:12px}#syncComparison h3{margin:0 0 7px;font-size:15px}#syncComparison p{font-size:13px;margin:7px 0}#syncComparison .diffLine{font-size:13px;border-top:1px solid #eadfcd;padding:7px 0}#syncComparison strong{font-weight:750}.syncActions{flex-wrap:wrap}#compareNow{background:#f1f7f8;color:#19485b}#conflictPanel{background:#fff6eb;border:2px solid #d78a35}#conflictPanel h3{font-size:17px;margin:0 0 8px}#conflictPanel .conflictItem{border-top:1px solid #e8c9ac;padding:10px 0}#conflictPanel .conflictActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#conflictPanel .conflictActions button{font-size:13px}#conflictPanel input{font-size:16px;max-width:120px;margin:0}#conflictPanel .conflictItem p{font-size:13px;margin:5px 0}</style></head><body><header><h1>Electric Boyes · House Count</h1><small>Conflict QA · isolated testing build</small></header><main><section class="card" id="login"><h2>Sign in</h2><p class="muted">Use your existing Supabase password.</p><label>Email</label><input id="email" value="shaunayers7@gmail.com" autocomplete="username" type="email"><label>Password</label><input id="password" autocomplete="current-password" type="password"><button class="primary" id="signin">Sign in</button><p id="loginmsg" class="muted"></p></section><section id="app" class="hidden"><div class="row" style="margin-bottom:14px"><span id="status" role="status" aria-live="polite">Connecting...</span><div class="syncActions"><button id="syncNow" type="button" class="primary" aria-label="Refresh and sync cloud changes">↻ Refresh / Sync</button><button id="compareNow" type="button" title="Compare this phone with the cloud">Compare</button><button id="logout">Sign out</button></div></div><div id="syncComparison" class="card hidden" aria-live="polite"></div><div id="conflictPanel" class="card hidden" role="region" aria-live="polite"></div><div class="card"><label>House</label><select id="house"></select><div class="row"><div><div class="muted">Total devices</div><div class="total" id="total">0</div></div><div id="houseprogress" class="muted"></div></div><div class="progress"><div id="housebar"></div></div></div><div class="card"><label>Floor</label><select id="floor"></select><div class="row"><label>Room</label><span id="floorprogress" class="muted"></span></div><select id="room"></select><div class="progress"><div id="floorbar"></div></div></div><details class="card" id="planSection"><summary style="font-weight:700">Floor plan reference (optional)</summary><div class="muted" style="margin:10px 0">Reference drawing only. Select rooms from the coloured headers below.</div><div id="floorPlan" class="empty"><img id="floorImage" alt="Floor plan reference" hidden><svg id="roomOutlines" viewBox="0 0 1 1" preserveAspectRatio="none"></svg><div id="floorPins"></div><span id="missingPlan">No reference drawing available</span></div><span id="planState" class="muted" hidden></span><div id="roomChips" hidden></div><p id="planInstructions" hidden></p><div id="planAction" hidden><button id="placeMarker"></button><button id="traceRoom"></button><button id="finishTrace"></button><button id="undoTrace"></button><button id="cancelMarker"></button></div><label id="planUploader" hidden><input type="file" id="uploadPlan" accept="image/jpeg,image/png,image/webp"></label><p id="unmappedNotice" hidden></p><p id="uploadState" hidden></p></details><div id="roomAccordion" aria-label="Rooms on selected floor"></div><div id="roomSticky" class="roomSticky"><div class="roomStickyMeta"><div id="stickyLocation" class="muted"></div><strong id="stickyRoom">Room</strong><span id="stickyCount" class="muted">0 devices</span></div><button id="done" class="roomDone">Mark room complete</button></div><div class="card"><div class="row"><h3 style="margin:0">Box and device counts</h3><strong id="roomtotal">0 devices</strong></div><div id="counters"></div></div><p class="notice">Test version: room lists and cloud counts are available. The original floor-plan images are not included in this secure test yet. Do not use this to replace your existing field records until the iPhone tests pass.</p></section></main><script>
+const URL='https://mwudepnntyjiuprtwols.supabase.co';
+const KEY='sb_publishable_yu0B0pP2UQNplkrClxDRnQ_X3bEjLei';
+const $=x=>document.getElementById(x);
+const TYPES=[['1 Gang',1],['2 Gang',2],['3 Gang',3],['4 Gang',4],['Octagon',1],['4 Square',1],['4-11/16',2],['Pot Light / Ring',1],['Weatherproof',1],['TV Box',2],['Stove',2],['Dryer',2]];
+/* Three-way House Count merge. Pure functions; no browser or network dependencies. */
+function eq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+function copy(v){return v===undefined?undefined:JSON.parse(JSON.stringify(v))}
+function mergeHouse(base,local,remote){
+ const merged=copy(remote),conflicts=[];
+ const bf=base?.floors||[],lf=local?.floors||[],rf=remote?.floors||[];
+ if(bf.length!==lf.length||bf.length!==rf.length)return {merged:copy(local),conflicts:[{path:'structure',label:'Floor list changed',base:null,local:null,remote:null}]};
+ function choose(path,label,b,l,r,set){
+  if(eq(l,b))return;
+  if(eq(r,b)||eq(l,r)){set(copy(l));return}
+  conflicts.push({path,label,base:copy(b),local:copy(l),remote:copy(r)});
+ }
+ for(let fi=0;fi<lf.length;fi++){
+  const brooms=bf[fi].rooms||[],lrooms=lf[fi].rooms||[],rrooms=rf[fi].rooms||[];
+  if(brooms.length!==lrooms.length||brooms.length!==rrooms.length){conflicts.push({path:'floor/'+fi,label:'Room list changed',base:null,local:null,remote:null});continue}
+  for(let ri=0;ri<lrooms.length;ri++){
+   const b=brooms[ri],l=lrooms[ri],r=rrooms[ri],m=merged.floors[fi].rooms[ri],id=fi+'/'+ri;
+   if(b.name!==l.name||b.name!==r.name){conflicts.push({path:'room/'+id,label:'Room name changed',base:b.name,local:l.name,remote:r.name});continue}
+   m.counts??={};
+   const types=new Set([...Object.keys(b.counts||{}),...Object.keys(l.counts||{}),...Object.keys(r.counts||{})]);
+   for(const type of types){
+    const before=Number(b.counts?.[type]||0),phone=Number(l.counts?.[type]||0),cloud=Number(r.counts?.[type]||0);
+    choose('count/'+id+'/'+type,b.name+' / '+type,before,phone,cloud,value=>{m.counts[type]=value});
+   }
+   choose('done/'+id,b.name+' / completion',!!b.done,!!l.done,!!r.done,v=>{m.done=v});
+   const localItemChange=!eq(l.counts||{},b.counts||{})||!eq(l.customDevices||[],b.customDevices||[]);
+   const remoteItemChange=!eq(r.counts||{},b.counts||{})||!eq(r.customDevices||[],b.customDevices||[]);
+   if((!b.done && r.done && localItemChange)||(!b.done && l.done && remoteItemChange)){
+    conflicts.push({path:'completion-review/'+id,label:b.name+' / completion requires checking new counts',base:!!b.done,local:!!l.done,remote:!!r.done});
+    m.done=false;
+   }
+   const bm=new Map((b.customDevices||[]).map(x=>[x.id,x])),lm=new Map((l.customDevices||[]).map(x=>[x.id,x])),rm=new Map((r.customDevices||[]).map(x=>[x.id,x]));
+   const out=new Map([...rm].map(([key,v])=>[key,copy(v)]));
+   const ids=new Set([...bm.keys(),...lm.keys(),...rm.keys()]);
+   for(const deviceId of ids){
+    choose('custom/'+id+'/'+deviceId,b.name+' / custom '+(lm.get(deviceId)?.name||rm.get(deviceId)?.name||deviceId),bm.get(deviceId),lm.get(deviceId),rm.get(deviceId),v=>{if(v===undefined)out.delete(deviceId);else out.set(deviceId,v)});
+   }
+   m.customDevices=[...out.values()];
+   // Other room metadata (including floor-plan image/geometry) comes from the latest cloud copy.
+  }
+ }
+ return {merged,conflicts};
+}
+function resolveConflict(merged,conflict,choice,numberValue){
+ const out=copy(merged),parts=conflict.path.split('/');
+ const value=choice==='cloud'?copy(conflict.remote):choice==='phone'?copy(conflict.local):numberValue;
+ if(parts[0]==='count'){if(!Number.isInteger(value)||value<0)throw Error('Quantity must be a nonnegative integer');out.floors[+parts[1]].rooms[+parts[2]].counts[parts.slice(3).join('/')]=value}
+ else if(parts[0]==='done'){out.floors[+parts[1]].rooms[+parts[2]].done=!!value}
+ else if(parts[0]==='custom'){const room=out.floors[+parts[1]].rooms[+parts[2]],id=parts.slice(3).join('/');room.customDevices=(room.customDevices||[]).filter(x=>x.id!==id);if(value!==undefined)room.customDevices.push(copy(value))}
+ else throw Error('Structural conflict requires human review');
+ return out;
+}
+
+const STORE_PREFIX='eb_house_count_conflict_qa_v1_';
+function cacheRead(key){try{return JSON.parse(localStorage.getItem(STORE_PREFIX+key)||'null')}catch{return null}}
+function cacheWrite(key,value){try{localStorage.setItem(STORE_PREFIX+key,JSON.stringify(value));return true}catch{return false}}
+function cacheRemove(key){try{localStorage.removeItem(STORE_PREFIX+key)}catch{}}
+function pendingKey(id){return 'pending_'+id}
+function cachedKey(id){return 'house_'+id}
+let offlineLoaded=false;
+function openCachedHouses(){
+ const saved=cacheRead('houses');
+ if(!Array.isArray(saved)||!saved.length)return false;
+ houses=saved.map(h=>cacheRead(cachedKey(h.id))||h);
+ for(const h of houses){
+  const pending=cacheRead(pendingKey(h.id));
+  if(pending?.data){h.data=pending.data;h.revision=pending.revision;cloudPending.set(h.id,h)}
+ }
+ offlineLoaded=true;
+ $('login').classList.add('hidden');$('app').classList.remove('hidden');
+ message(navigator.onLine?'Locally saved counts · connecting to cloud':'Offline · counting saved on this phone');
+ render();return true;
+}
+function storeHouse(h){cacheWrite(cachedKey(h.id),{id:h.id,name:h.name,data:h.data,revision:h.revision})}
+function persistLocalPending(h){
+ const saved={id:h.id,name:h.name,data:h.data,revision:h.revision,at:Date.now()};
+ if(!cacheWrite(pendingKey(h.id),saved)){message('WARNING: Phone storage unavailable. Do not close this app.');return false}
+ storeHouse(h);return true;
+}
+function localCount(){
+ const entries=cacheRead('houses')||[];
+ return entries.filter(h=>cacheRead(pendingKey(h.id))).length;
+}
+let auth=null,houses=[],hi=0,fi=0,ri=0,busy=false;
+function headers(){return {'apikey':KEY,'Authorization':'Bearer '+auth.access_token,'Content-Type':'application/json'}}
+function message(t){$('status').textContent=t}
+function showLogin(t){$('app').classList.add('hidden');$('login').classList.remove('hidden');$('loginmsg').textContent=t||''}
+function current(){return houses[hi]}
+function floors(){return current().data.floors}
+function rooms(){return floors()[fi].rooms}
+function nowRoom(){return rooms()[ri]}
+function count(r){
+ const standard=TYPES.reduce((n,[t,w])=>n+(Number(r.counts?.[t]||0)*w),0);
+ const custom=(Array.isArray(r.customDevices)?r.customDevices:[]).reduce((n,d)=>n+Number(d.quantity||0)*Number(d.weight||0),0);
+ return Math.round((standard+custom)*100)/100;
+}
+function option(sel,t,v){const o=document.createElement('option');o.textContent=t;o.value=v;sel.append(o)}
+async function api(path,options){let r=await fetch(URL+path,{...options,headers:{...headers(),...(options?.headers||{})}});if(r.status===401&&auth?.refresh_token){const ref=await fetch(URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:auth.refresh_token})});if(ref.ok){auth=await ref.json();cacheWrite('auth',auth);r=await fetch(URL+path,{...options,headers:{...headers(),...(options?.headers||{})}})}}return r}
+async function login(){const email=$('email').value.trim(),password=$('password').value;$('loginmsg').textContent='Signing in...';try{const r=await fetch(URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const a=await r.json();if(!r.ok)throw Error(a.error_description||a.msg||a.message||'Sign in failed');auth=a;cacheWrite('auth',auth);await load()}catch(e){auth=null;cacheRemove('auth');showLogin(e.message)}}
+async function load(){
+ if(!navigator.onLine){if(openCachedHouses())return;throw Error('First login needs internet. Open this once online to enable offline use.')}
+ try{
+  const member=await api('/rest/v1/eb_count_test_members?select=user_id&limit=1');
+  if(!member.ok||!(await member.json()).length)throw Error('Account membership could not be verified');
+  const res=await api('/rest/v1/eb_count_test_houses?select=id,name,data,revision&order=name');
+  if(!res.ok)throw Error('Could not load houses ('+res.status+')');
+  const server=await res.json();if(!server.length)throw Error('No houses found');
+  houses=server.map(h=>{
+   const pending=cacheRead(pendingKey(h.id));
+   if(!pending?.data)return h;
+   // Never overwrite the phone's unsynced counts with a cloud download.
+   cloudPending.set(h.id,h);
+   if(pending.revision===h.revision){h.data=pending.data}
+   else if(JSON.stringify(pending.data)===JSON.stringify(h.data)){
+    cacheRemove(pendingKey(h.id));cloudPending.delete(h.id);
+   }else{
+    h.data=pending.data;h.revision=pending.revision;cloudConflicts.add(h.id);
+   }
+   return h;
+  });
+  cacheWrite('houses',server.map(h=>({id:h.id,name:h.name,data:h.data,revision:h.revision})));
+  houses.forEach(storeHouse);
+  $('login').classList.add('hidden');$('app').classList.remove('hidden');
+  message(cloudConflicts.size?'Sync conflict: phone changes preserved. Do not overwrite.':cloudPending.size?'Saved on phone · syncing pending edits':'Saved to cloud ✓');
+  render();for(const h of cloudPending.values())if(!cloudConflicts.has(h.id))setTimeout(()=>flushSave(h),150);
+ }catch(e){
+  if(openCachedHouses())return;
+  throw e;
+ }
+}
+
+let selectedPlanUrl=null,placingMarker=false,tracingRoom=false,traceCorners=[];
+function planPath(){return current().id+'/floor-'+fi+'.'+(floors()[fi].planExt||'jpg')}
+function selectRoom(i){ri=i;expandedRooms.add(i);renderRoomAccordion();document.getElementById('roomAccordion').querySelectorAll('.eb-room')[i]?.scrollIntoView({block:'start',behavior:'smooth'})}
+async function drawPlan(){
+ const floor=floors()[fi],img=$('floorImage'),wrap=$('floorPlan'),pins=$('floorPins'),chips=$('roomChips'),outlines=$('roomOutlines');
+ const old=wrap.dataset.key||'', next=floor.planPath||'';
+ if(old!==next){
+  if(selectedPlanUrl){URLrevoke(selectedPlanUrl);selectedPlanUrl=null}
+  wrap.dataset.key=next;img.hidden=true;img.removeAttribute('src');
+  if(next){
+   try{const r=await api('/storage/v1/object/authenticated/eb-house-count-test-plans/'+next);if(!r.ok)throw Error('image '+r.status);
+    const blob=await r.blob();if(wrap.dataset.key!==next)return; selectedPlanUrl=URLcreate(blob);img.src=selectedPlanUrl;img.hidden=false;img.onload=()=>{if(wrap.dataset.key===next)drawPlan()};
+   }catch(e){$('uploadState').textContent='Could not load floor plan: '+e.message}
+  }
+ }
+ wrap.classList.toggle('empty',!next);$('missingPlan').hidden=!!next;
+ $('planState').textContent=rooms().filter(r=>r.done).length+'/'+rooms().length+' completed';
+ pins.replaceChildren();chips.replaceChildren();outlines.replaceChildren();
+ outlines.classList.toggle('editing',tracingRoom);wrap.classList.toggle('tracing',tracingRoom);
+ const unmapped=rooms().filter(r=>!Array.isArray(r.planPin)&&!Array.isArray(r.planOutline)).length;
+ $('unmappedNotice').textContent=unmapped?unmapped+' rooms still need a map marker or outline on this floor. Room names can still be selected below.':'All rooms have a marker or outline.';
+
+ rooms().forEach((r,i)=>{
+  const chip=document.createElement('button');chip.textContent=r.name+(r.done?' ✓':'');chip.className=(r.done?'complete ':'')+(i===ri?'selected':'');chip.onclick=()=>selectRoom(i);chips.append(chip);
+  const outline=r.planOutline;
+  if(!img.hidden&&Array.isArray(outline)&&outline.length>=3){
+   const svgNS='http://www.w3.org/2000/svg',poly=document.createElementNS(svgNS,'polygon');
+   poly.setAttribute('points',outline.map(p=>p.join(',')).join(' '));
+   poly.setAttribute('class',(r.done?'complete ':'')+(i===ri?'selected':''));
+   poly.addEventListener('click',e=>{e.stopPropagation();selectRoom(i)});
+   outlines.append(poly);
+  }
+  const pt=r.planPin;if(img.hidden||!Array.isArray(pt)||pt.length!==2)return;
+  // Saved legacy marker retained in data, but floating boxes are no longer drawn.
+ });
+ $('placeMarker').disabled=!next; $('placeMarker').textContent='Marker: '+nowRoom().name;
+ $('traceRoom').disabled=!next; $('traceRoom').hidden=placingMarker||tracingRoom;
+ $('placeMarker').hidden=tracingRoom;
+ $('finishTrace').hidden=!tracingRoom;$('undoTrace').hidden=!tracingRoom;
+ $('finishTrace').disabled=traceCorners.length<3;$('undoTrace').disabled=traceCorners.length===0;
+ $('cancelMarker').hidden=!(placingMarker||tracingRoom);
+ $('planInstructions').textContent=tracingRoom?'Tap corners around '+nowRoom().name+' in order, then Finish outline ('+traceCorners.length+' corners).':placingMarker?'Tap the centre of '+nowRoom().name+' to place its marker.':'Tap a room marker or outlined area. Green areas are complete. Choose Trace room edges to outline a room.';
+ if(tracingRoom&&traceCorners.length){
+  const poly=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+  poly.setAttribute('points',traceCorners.map(p=>p.join(',')).join(' '));
+  poly.setAttribute('fill','none');poly.setAttribute('stroke','#eb8b21');poly.setAttribute('stroke-width','.009');poly.setAttribute('vector-effect','non-scaling-stroke');outlines.append(poly);
+  for(const p of traceCorners){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r','.011');c.setAttribute('fill','#ed902b');outlines.append(c)}
+ }
+
+}
+const URLcreate=b=>window.URL.createObjectURL(b), URLrevoke=u=>window.URL.revokeObjectURL(u);
+$('placeMarker').onclick=()=>{if(!floors()[fi].planPath)return;placingMarker=true;tracingRoom=false;drawPlan()};
+$('traceRoom').onclick=()=>{if(!floors()[fi].planPath)return;tracingRoom=true;placingMarker=false;traceCorners=[];drawPlan()};
+$('undoTrace').onclick=()=>{traceCorners.pop();drawPlan()};
+$('finishTrace').onclick=()=>{if(traceCorners.length<3)return;nowRoom().planOutline=traceCorners.slice();tracingRoom=false;traceCorners=[];persist()};
+$('cancelMarker').onclick=()=>{placingMarker=false;tracingRoom=false;traceCorners=[];drawPlan()};
+$('floorImage').onclick=e=>{if(!placingMarker&&!tracingRoom)return;const rect=e.target.getBoundingClientRect();const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;if(x<0||x>1||y<0||y>1)return;if(tracingRoom){traceCorners.push([x,y]);drawPlan();return}nowRoom().planPin=[x,y];placingMarker=false;persist()};
+$('uploadPlan').onchange=async e=>{const file=e.target.files?.[0];if(!file||!auth)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10485760){$('uploadState').textContent='Use JPG/PNG/WebP under 10MB';return}
+ const old=structuredClone(current().data),floor=floors()[fi];const extension=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const dest=current().id+'/floor-'+fi+'.'+extension;
+ $('uploadState').textContent='Uploading private plan...';
+ try{const r=await fetch(URL+'/storage/v1/object/eb-house-count-test-plans/'+dest,{method:'POST',headers:{'apikey':KEY,'Authorization':'Bearer '+auth.access_token,'Content-Type':file.type,'x-upsert':'true'},body:file});if(!r.ok)throw Error('Upload '+r.status+': '+(await r.text()).slice(0,120));
+ floor.planPath=dest;floor.planExt=extension;await persist(old);$('uploadState').textContent='Floor plan uploaded privately';drawPlan();
+ }catch(err){$('uploadState').textContent=err.message}finally{e.target.value=''}
+};
+function installFastTouch(button){
+ let start=null;
+ button.addEventListener('touchstart',e=>{if(e.touches.length===1)start=[e.touches[0].clientX,e.touches[0].clientY];else start=null},{passive:true});
+ button.addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0];const dx=t.clientX-start[0],dy=t.clientY-start[1];start=null;if(Math.hypot(dx,dy)>15)return;e.preventDefault();button.click()},{passive:false});
+ button.addEventListener('touchcancel',()=>start=null);
+}
+
+let expandedRooms=new Set();
+
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function customInput(label,type,defaultValue,placeholder){
+ const wrap=el('label','eb-custom-field');
+ wrap.append(el('span','',label));
+ const inp=document.createElement(type==='notes'?'textarea':'input');
+ if(type!=='notes')inp.type=type;
+ if(placeholder)inp.placeholder=placeholder;
+ inp.value=defaultValue??'';
+ if(type==='number'){inp.min='0';inp.step='1';inp.inputMode='numeric'}
+ if(type==='weight'){inp.type='number';inp.min='0';inp.step='.25';inp.inputMode='decimal'}
+ if(type==='notes')inp.rows=2;
+ wrap.append(inp);return [wrap,inp];
+}
+function customForm(room,index,list,existing=null){
+ const form=el('form','eb-custom-form');form.noValidate=true;
+ const [nW,name]=customInput('Device name','text',existing?.name,'e.g. Under-counter strip lights');
+ const [qW,quantity]=customInput('Quantity','number',existing?.quantity??1);
+ const [wW,weight]=customInput('Device value per item','weight',existing?.weight??1);
+ const [notesW,notes]=customInput('Notes (optional)','notes',existing?.notes,'Location, length, transformer, etc.');
+ name.maxLength=80;notes.maxLength=500;
+ const pair=el('div','eb-custom-pair');pair.append(qW,wW);
+ const error=el('div','eb-custom-error');error.setAttribute('role','alert');
+ const buttons=el('div','eb-custom-actions');
+ const save=el('button','primary',existing?'Save changes':'Add device');save.type='submit';
+ const cancel=el('button','', 'Cancel');cancel.type='button';
+ cancel.onclick=()=>form.remove();
+ buttons.append(save,cancel);form.append(nW,pair,notesW,error,buttons);
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const nm=name.value.trim(),qty=Number(quantity.value),wt=Number(weight.value);
+  if(!nm){error.textContent='Enter a device name.';name.focus();return}
+  if(quantity.value===''||!Number.isSafeInteger(qty)||qty<0||qty>100000){error.textContent='Quantity must be a whole number from 0 to 100,000.';return}
+  if(weight.value===''||!Number.isFinite(wt)||wt<0||wt>10000||Math.abs(Math.round(wt*100)-wt*100)>1e-7){error.textContent='Device value must be 0 to 10,000 in steps of 0.01.';return}
+  room.customDevices??=[];
+  const item={id:existing?.id||('c_'+Date.now()+'_'+Math.random().toString(36).slice(2,9)),name:nm,quantity:qty,weight:wt,notes:notes.value.trim()};
+  if(existing){const i=room.customDevices.findIndex(x=>x.id===existing.id);if(i<0){error.textContent='This item has changed. Reopen it.';return}room.customDevices[i]=item}
+  else room.customDevices.push(item);
+  queueSave(current());refreshNumbers();renderRoomAccordion();
+ };
+ list.append(form);name.focus();
+}
+function renderCustomDevices(body,room,index){
+ const section=el('section','eb-custom-section');
+ section.append(el('h4','eb-custom-title','Special / custom devices'));
+ const items=el('div','eb-custom-items');
+ (Array.isArray(room.customDevices)?room.customDevices:[]).forEach(item=>{
+  const line=el('div','eb-custom-item');
+  const info=el('div','eb-custom-info');
+  info.append(el('strong','',item.name));
+  info.append(el('small','',String(item.quantity)+' × '+String(item.weight)+' = '+String(Math.round(item.quantity*item.weight*100)/100)+' devices'));
+  if(item.notes)info.append(el('p','',item.notes));
+  const controls=el('div','eb-custom-item-buttons');
+  const minus=el('button','','−');minus.type='button';minus.disabled=!(item.quantity>0);
+  const qty=el('strong','',String(item.quantity));
+  const plus=el('button','','+');plus.type='button';
+  function delta(n){
+   item.quantity=Math.max(0,Number(item.quantity)+n);
+   qty.textContent=String(item.quantity);minus.disabled=item.quantity===0;
+   const summary=info.querySelector('small');
+   summary.textContent=item.quantity+' × '+item.weight+' = '+(Math.round(item.quantity*item.weight*100)/100)+' devices';
+   refreshNumbers();queueSave(current());
+  }
+  minus.onclick=()=>delta(-1);plus.onclick=()=>delta(1);
+  installFastTouch(minus);installFastTouch(plus);
+  const edit=el('button','eb-custom-edit','Edit');edit.type='button';
+  edit.onclick=()=>{if(line.querySelector('form'))return;customForm(room,index,line,item)};
+  const remove=el('button','eb-custom-remove','Remove');remove.type='button';
+  remove.onclick=()=>{
+   if(!confirm('Remove '+item.name+' from this room?'))return;
+   room.customDevices=room.customDevices.filter(x=>x.id!==item.id);
+   refreshNumbers();queueSave(current());renderRoomAccordion();
+  };
+  controls.append(minus,qty,plus,edit,remove);line.append(info,controls);items.append(line);
+ });
+ section.append(items);
+ const add=el('button','eb-add-custom','+ Add custom device');add.type='button';
+ add.onclick=()=>{if(section.querySelector(':scope > form'))return;customForm(room,index,section)};
+ section.append(add);body.append(section);
+}
+
+function renderRoomAccordion(){
+ const container=$('roomAccordion');container.replaceChildren();
+ rooms().forEach((room,index)=>{
+  const section=document.createElement('section');section.className='eb-room';section.dataset.room=index;
+  const head=document.createElement('button');head.type='button';
+  const open=expandedRooms.has(index);
+  head.className='eb-room-header'+(room.done?' complete':'')+(open?' expanded':'');
+  head.setAttribute('aria-expanded',String(open));
+  const title=document.createElement('span');
+  title.innerHTML='<span class="eb-room-title"></span><span class="eb-room-sub"></span>';
+  title.querySelector('.eb-room-title').textContent=room.name;
+  title.querySelector('.eb-room-sub').textContent=count(room)+' devices · '+(room.done?'Complete':'Not complete');
+  const arrow=document.createElement('span');arrow.className='eb-room-chevron';arrow.textContent=open?'⌃':'⌄';
+  head.append(title,arrow);
+  head.onclick=()=>{if(open)expandedRooms.delete(index);else expandedRooms.add(index);ri=index;renderRoomAccordion()};
+  section.append(head);
+  if(open){
+   const body=document.createElement('div');body.className='eb-room-body';
+   TYPES.forEach(([type,weight])=>{
+    const row=document.createElement('div');row.className='counter';row.dataset.type=type;
+    const label=document.createElement('span');label.textContent=type+' · '+weight+' device'+(weight===1?'':'s');
+    const buttons=document.createElement('div');buttons.className='buttons';
+    const minus=document.createElement('button');minus.textContent='−';minus.type='button';
+    const qty=document.createElement('strong');qty.textContent=room.counts?.[type]||0;
+    const plus=document.createElement('button');plus.textContent='+';plus.type='button';
+    minus.disabled=!(room.counts?.[type]>0);
+    minus.onclick=()=>modifyRoom(index,type,-1);
+    plus.onclick=()=>modifyRoom(index,type,1);
+    installFastTouch(minus);installFastTouch(plus);
+    buttons.append(minus,qty,plus);row.append(label,buttons);body.append(row);
+   });
+   renderCustomDevices(body,room,index);
+   const footer=document.createElement('div');footer.className='eb-room-complete-footer';
+   const label=document.createElement('div');label.className='eb-complete-label';label.textContent=room.done?'This room is marked complete.':'Finished counting this room?';
+   const done=document.createElement('button');done.type='button';done.className='roomDone'+(room.done?' isDone':'');
+   done.textContent=room.done?'✓ Room complete — tap to undo':'✓ Mark room complete';
+   done.onclick=()=>{if(!room.done&&conflictInRoom(current().id,fi,index)){message('Resolve room conflicts before marking complete');renderConflictPanel();$('conflictPanel').scrollIntoView({behavior:'smooth'});return}room.done=!room.done;refreshNumbers();queueSave(current());renderRoomAccordion()};
+   footer.append(label,done);body.append(footer);section.append(body);
+  }
+  container.append(section);
+ });
+}
+function updateAccordionNumbers(){
+ const rows=$('roomAccordion').querySelectorAll('.eb-room');
+ rooms().forEach((r,i)=>{
+  const row=rows[i];if(!row)return;
+  const header=row.querySelector('.eb-room-header');
+  header?.classList.toggle('complete',!!r.done);
+  const info=row.querySelector('.eb-room-sub');
+  if(info)info.textContent=count(r)+' devices · '+(r.done?'Complete':'Not complete');
+ });
+}
+function modifyRoom(index,type,delta){
+ const room=rooms()[index];room.counts??={};
+ const before=Number(room.counts[type]||0),next=Math.max(0,before+delta);
+ if(next===before)return;
+ room.counts[type]=next;
+ const section=$('roomAccordion').querySelector('[data-room="'+index+'"]');
+ const row=Array.from(section?.querySelectorAll('.counter')||[]).find(r=>r.dataset.type===type);
+ if(row){row.querySelector('strong').textContent=next;row.querySelector('button').disabled=next===0}
+ refreshNumbers();queueSave(current());
+}
+function render(){if(!houses.length)return;renderConflictPanel();hi=Math.min(hi,houses.length-1);$('house').replaceChildren();houses.forEach((h,i)=>option($('house'),h.name,i));$('house').value=hi;fi=Math.min(fi,floors().length-1);$('floor').replaceChildren();floors().forEach((f,i)=>option($('floor'),f.name,i));$('floor').value=fi;ri=Math.min(ri,rooms().length-1);$('room').replaceChildren();rooms().forEach((r,i)=>option($('room'),r.name,i));$('room').value=ri;const all=floors().flatMap(f=>f.rooms),complete=all.filter(r=>r.done).length,fdone=rooms().filter(r=>r.done).length,total=all.reduce((a,r)=>a+count(r),0);$('total').textContent=total;$('houseprogress').textContent=complete+'/'+all.length+' rooms';$('floorprogress').textContent=fdone+'/'+rooms().length+' done';$('housebar').style.width=(all.length?100*complete/all.length:0)+'%';$('floorbar').style.width=(rooms().length?100*fdone/rooms().length:0)+'%';$('roomtotal').textContent=count(nowRoom())+' devices';$('stickyLocation').textContent=current().name+' · '+floors()[fi].name;$('stickyRoom').textContent=nowRoom().name;$('stickyCount').textContent=count(nowRoom())+' devices';$('done').textContent=nowRoom().done?'Done ✓ · Undo':'Done with room';$('done').classList.toggle('isDone',!!nowRoom().done);$('counters').replaceChildren();for(const [type,weight] of TYPES){const d=document.createElement('div');d.className='counter';d.dataset.type=type;const lbl=document.createElement('span');lbl.textContent=type+' · '+weight+' device'+(weight===1?'':'s');const group=document.createElement('div');group.className='buttons';const minus=document.createElement('button');minus.textContent='−';const n=document.createElement('strong');n.textContent=nowRoom().counts?.[type]||0;const plus=document.createElement('button');plus.textContent='+';minus.disabled=!(nowRoom().counts?.[type]>0);plus.disabled=false;minus.onclick=()=>modify(type,-1);plus.onclick=()=>modify(type,1);installFastTouch(minus);installFastTouch(plus);group.append(minus,n,plus);d.append(lbl,group);$('counters').append(d)}$('done').disabled=false;renderRoomAccordion();drawPlan()}
+
+const cloudPending=new Map(),cloudSaving=new Set(),cloudTimers=new Map(),changeSerial=new Map();const cloudConflicts=new Set();const detailedConflicts=new Map();const baseSnapshots=new Map();const remoteSnapshots=new Map();
+
+function baseKey(id){return 'confirmed_base_'+id}
+function conflictsKey(id){return 'field_conflicts_'+id}
+function confirmed(h,data){const snapshot=copy(data);baseSnapshots.set(h.id,snapshot);cacheWrite(baseKey(h.id),snapshot)}
+function conflictInRoom(hid,fi,ri){
+ return (detailedConflicts.get(hid)||[]).some(c=>c.path.split('/')[1]===String(fi)&&c.path.split('/')[2]===String(ri));
+}
+function markFieldConflicts(h,remote,result){
+ detailedConflicts.set(h.id,result.conflicts);
+ cacheWrite(conflictsKey(h.id),result.conflicts);
+ remoteSnapshots.set(h.id,copy(remote.data));
+ cloudConflicts.add(h.id);cloudPending.set(h.id,h);
+ persistLocalPending(h);
+ renderConflictPanel();
+}
+function reconcileStale(h,remote){
+ const snapshot=baseSnapshots.get(h.id)||cacheRead(baseKey(h.id));
+ if(!snapshot){
+  // Unversioned local state: cannot distinguish concurrent edits. Fail closed.
+  markFieldConflicts(h,remote,{conflicts:[{path:'legacy',label:'Original counts differ and earlier baseline is unavailable',base:null,local:null,remote:null}]});
+  message('Older phone copy needs review before syncing');
+  return false;
+ }
+ const result=mergeHouse(snapshot,h.data,remote.data);
+ if(result.conflicts.length){markFieldConflicts(h,remote,result);message('Count conflicts need review');return false}
+ h.data=result.merged;h.revision=remote.revision;confirmed(h,remote.data);storeHouse(h);persistLocalPending(h);
+ cloudConflicts.delete(h.id);detailedConflicts.delete(h.id);cacheRemove(conflictsKey(h.id));
+ return true;
+}
+function conflictResolve(h,c,choice,value){
+ const remote=remoteSnapshots.get(h.id),items=detailedConflicts.get(h.id)||[];
+ if(!remote){message('Refresh before resolving this conflict');return}
+ if(c.path==='legacy'){
+  message('Legacy conflict: compare room counts and recount; do not auto-accept whole-house changes.');
+  $('syncNow').click();return;
+ }
+ if(c.path.startsWith('completion-review/')){
+  h.data.floors[+c.path.split('/')[1]].rooms[+c.path.split('/')[2]].done=false;
+ }else h.data=resolveConflict(h.data,c,choice,value);
+ const remaining=items.filter(x=>x!==c);
+ detailedConflicts.set(h.id,remaining);cacheWrite(conflictsKey(h.id),remaining);
+ if(!remaining.length){
+  cloudConflicts.delete(h.id);
+  confirmed(h,remote);h.revision=remoteSnapshots.get(h.id).revision||h.revision;
+  queueSave(h);
+ }else persistLocalPending(h);
+ render();renderConflictPanel();
+}
+function renderConflictPanel(){
+ const panel=$('conflictPanel');if(!panel)return;
+ panel.replaceChildren();const h=current(),conflicts=detailedConflicts.get(h.id)||[];
+ if(!conflicts.length){panel.classList.add('hidden');return}
+ panel.classList.remove('hidden');
+ const title=document.createElement('h3');title.textContent=conflicts.length+' conflict(s) need review';panel.append(title);
+ const lead=document.createElement('p');lead.textContent='Rooms with conflicts cannot be completed until you review the conflicting quantities.';panel.append(lead);
+ conflicts.forEach(c=>{
+  const row=document.createElement('section');row.className='conflictItem';
+  const heading=document.createElement('strong');heading.textContent=c.label;row.append(heading);
+  const p=document.createElement('p');p.textContent='Phone: '+JSON.stringify(c.local)+' · Cloud: '+JSON.stringify(c.remote);row.append(p);
+  if(c.path==='legacy'||c.path.startsWith('structure')||c.path.startsWith('floor/')||c.path.startsWith('room/')){row.append(document.createTextNode('Needs supervised review; no automatic overwrite.'));panel.append(row);return}
+  const actions=document.createElement('div');actions.className='conflictActions';
+  if(c.path.startsWith('completion-review/')){
+   const ack=document.createElement('button');ack.textContent='Recount and keep room unfinished';ack.onclick=()=>conflictResolve(h,c,'review');actions.append(ack);
+  }else{
+   for(const [label,kind] of [['Keep phone','phone'],['Use cloud','cloud']]){
+    const btn=document.createElement('button');btn.type='button';btn.textContent=label;btn.onclick=()=>conflictResolve(h,c,kind);actions.append(btn);
+   }
+   if(c.path.startsWith('count/')){
+    const inp=document.createElement('input');inp.type='number';inp.min='0';inp.step='1';inp.placeholder='Recount';inp.inputMode='numeric';
+    const choose=document.createElement('button');choose.textContent='Use recount';choose.onclick=()=>{const v=Number(inp.value);if(inp.value===''||!Number.isInteger(v)||v<0){alert('Enter a valid whole-number count');return}conflictResolve(h,c,'recount',v)};
+    actions.append(inp,choose);
+   }
+  }
+  row.append(actions);panel.append(row);
+ });
+}
+
+function refreshNumbers(){
+ const h=current(),all=h.data.floors.flatMap(f=>f.rooms),done=all.filter(r=>r.done).length,fdone=rooms().filter(r=>r.done).length;
+ const total=all.reduce((n,r)=>n+count(r),0),r=nowRoom();
+ $('total').textContent=total;$('roomtotal').textContent=count(r)+' devices';
+ $('stickyCount').textContent=count(r)+' devices';
+ $('houseprogress').textContent=done+'/'+all.length+' rooms';
+ $('floorprogress').textContent=fdone+'/'+rooms().length+' done';
+ $('housebar').style.width=(all.length?100*done/all.length:0)+'%';
+ $('floorbar').style.width=(rooms().length?100*fdone/rooms().length:0)+'%';
+ $('done').textContent=r.done?'Done ✓ · Undo':'Done with room';
+ $('done').classList.toggle('isDone',!!r.done);
+ updateAccordionNumbers();
+}
+function queueSave(h){
+ changeSerial.set(h.id,(changeSerial.get(h.id)||0)+1);
+ cloudPending.set(h.id,h);
+ const stored=persistLocalPending(h);
+ if(stored)message(navigator.onLine?'Saved on phone · cloud syncing':'Saved on phone · offline');
+ clearTimeout(cloudTimers.get(h.id));
+ if(navigator.onLine&&!cloudConflicts.has(h.id))
+  cloudTimers.set(h.id,setTimeout(()=>flushSave(h),450));
+}
+async function flushSave(h){
+ clearTimeout(cloudTimers.get(h.id));
+ if(cloudSaving.has(h.id)||!cloudPending.has(h.id)||cloudConflicts.has(h.id)||!navigator.onLine)return;
+ cloudSaving.add(h.id);
+ const snapshot=structuredClone(h.data),serial=changeSerial.get(h.id)||0,rev=h.revision;
+ try{
+  message('Saved on phone · syncing...');
+  const r=await api('/rest/v1/eb_count_test_houses?id=eq.'+encodeURIComponent(h.id)+'&revision=eq.'+rev+'&select=id,revision',{method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify({data:snapshot,revision:rev+1,updated_at:new Date().toISOString()})});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const rows=await r.json();
+  if(!rows.length){
+   // Do not discard local changes if another device changed the cloud copy.
+   cloudConflicts.add(h.id);message('Sync conflict · local changes preserved. Contact support.');return;
+  }
+  h.revision=rows[0].revision;
+  if((changeSerial.get(h.id)||0)===serial){
+   cloudPending.delete(h.id);cacheRemove(pendingKey(h.id));storeHouse(h);
+   message('Saved to cloud ✓');
+  }else{
+   persistLocalPending(h);message('Saved on phone · syncing more taps');
+  }
+ }catch(e){
+  persistLocalPending(h);
+  message('Saved on phone · cloud unavailable');
+ }finally{
+  cloudSaving.delete(h.id);
+  if(cloudPending.has(h.id)&&!cloudConflicts.has(h.id)&&navigator.onLine)
+   cloudTimers.set(h.id,setTimeout(()=>flushSave(h),900));
+ }
+}
+
+
+let lastServerHouses=null;
+function houseCountTotal(h){return h.data.floors.reduce((sum,f)=>sum+f.rooms.reduce((total,r)=>total+count(r),0),0)}
+function compareRooms(local,remote){
+ const rows=[];
+ const length=Math.max(local.data.floors.length,remote.data.floors.length);
+ for(let i=0;i<length;i++){
+  const lf=local.data.floors[i],rf=remote.data.floors[i];
+  if(!lf||!rf)continue;
+  for(let j=0;j<Math.max(lf.rooms.length,rf.rooms.length);j++){
+   const lr=lf.rooms[j],rr=rf.rooms[j];if(!lr||!rr)continue;
+   if(count(lr)!==count(rr)){
+    const types=new Set([...Object.keys(lr.counts||{}),...Object.keys(rr.counts||{})]);
+    const changed=[...types].filter(t=>Number(lr.counts?.[t]||0)!==Number(rr.counts?.[t]||0))
+     .map(t=>t+': phone '+(lr.counts?.[t]||0)+', cloud '+(rr.counts?.[t]||0));
+    if(JSON.stringify(lr.customDevices||[])!==JSON.stringify(rr.customDevices||[]))changed.push('custom devices differ');
+    rows.push({label:(lf.name||'Floor')+' / '+lr.name,local:count(lr),remote:count(rr),types:changed});
+   }
+  }
+ }
+ return rows;
+}
+function displayComparison(server){
+ lastServerHouses=server;
+ const panel=$('syncComparison');panel.replaceChildren();
+ const title=document.createElement('h3');title.textContent='Phone vs cloud';panel.append(title);
+ const local=current(),remote=server.find(h=>h.id===local.id);
+ if(!remote){const p=document.createElement('p');p.textContent='This house was not found in the cloud.';panel.append(p);panel.classList.remove('hidden');return}
+ const p=document.createElement('p');
+ const localSum=houseCountTotal(local),cloudSum=houseCountTotal(remote);
+ p.textContent='Phone: '+localSum+' devices · Cloud: '+cloudSum+' devices · Difference: '+(Math.round((localSum-cloudSum)*100)/100);
+ panel.append(p);
+ const status=document.createElement('p');
+ const queued=cloudPending.has(local.id)||!!cacheRead(pendingKey(local.id));
+ status.textContent='Phone revision '+local.revision+' · Cloud revision '+remote.revision+(cloudConflicts.has(local.id)?' · SYNC CONFLICT':queued?' · pending phone edits':'');
+ panel.append(status);
+ const differences=compareRooms(local,remote);
+ if(!differences.length){const same=document.createElement('p');same.textContent='Per-room device totals match.';panel.append(same)}
+ for(const row of differences){
+  const line=document.createElement('div');line.className='diffLine';
+  const strong=document.createElement('strong');strong.textContent=row.label;line.append(strong);
+  const details=document.createElement('div');details.textContent='Phone '+row.local+' · Cloud '+row.remote;line.append(details);
+  if(row.types.length){const small=document.createElement('small');small.textContent=row.types.join(' | ');line.append(small)}
+  panel.append(line);
+ }
+ const close=document.createElement('button');close.type='button';close.textContent='Close comparison';close.onclick=()=>panel.classList.add('hidden');panel.append(close);
+ panel.classList.remove('hidden');
+}
+async function compareWithCloud(){
+ if(!auth){message('Sign in first');return}
+ if(!navigator.onLine){message('Offline: cloud comparison unavailable');return}
+ const button=$('compareNow');button.disabled=true;
+ try{
+  const r=await api('/rest/v1/eb_count_test_houses?select=id,name,data,revision&order=name',{headers:{'Cache-Control':'no-cache'}});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  displayComparison(await r.json());
+ }catch(e){message('Compare failed: '+e.message)}finally{button.disabled=false}
+}
+let refreshInProgress=false;
+let lastAutoRefreshAt=0,autoRefreshTimer=null;
+function autoRefresh(reason='resume'){
+ if(!auth||!houses.length||!navigator.onLine||document.visibilityState==='hidden'||refreshInProgress)return;
+ const editing=document.activeElement?.closest?.('.eb-custom-form');
+ if(editing)return;
+ if(Date.now()-lastAutoRefreshAt<5000)return;
+ lastAutoRefreshAt=Date.now();
+ clearTimeout(autoRefreshTimer);
+ autoRefreshTimer=setTimeout(()=>{if(!document.hidden&&!document.activeElement?.closest?.('.eb-custom-form'))refreshSync(true)},500);
+}
+
+async function refreshSync(automatic=false){
+ if(refreshInProgress)return;
+ refreshInProgress=true;
+ const button=$('syncNow');button.disabled=true;button.textContent=automatic?'↻ Checking...':'↻ Syncing...';
+ const selectedHouseId=current()?.id,selectedFloor=fi,selectedRoom=ri;
+ const pendingBefore=cloudPending.size;
+ try{
+  if(!navigator.onLine){message('Offline · phone counts kept. Reconnect to refresh.');return}
+  // Complete any in-flight uploads, including rapid-tap edits made while an upload ran.
+  for(let attempt=0;attempt<5;attempt++){
+   const active=[...cloudSaving];
+   if(active.length){await new Promise(resolve=>setTimeout(resolve,160));continue}
+   const items=[...cloudPending.values()].filter(h=>!cloudConflicts.has(h.id));
+   if(!items.length)break;
+   await Promise.all(items.map(h=>flushSave(h)));
+  }
+  // Fetch fresh server data independently of the sign-in flow.
+  const res=await api('/rest/v1/eb_count_test_houses?select=id,name,data,revision&order=name',{headers:{'Cache-Control':'no-cache'}});
+  if(!res.ok)throw Error('Cloud refresh returned HTTP '+res.status);
+  const server=await res.json();
+  if(!Array.isArray(server)||!server.length)throw Error('Cloud returned no houses');
+  const previous=new Map(houses.map(h=>[h.id,h]));
+  const synced=[];
+  houses=server.map(remote=>{
+   const local=previous.get(remote.id),onPhone=cacheRead(pendingKey(remote.id));
+   const pending=cloudPending.has(remote.id)||!!onPhone||cloudSaving.has(remote.id)||cloudConflicts.has(remote.id);
+   if(pending){
+    if(local&&JSON.stringify(local.data)===JSON.stringify(remote.data)){
+     cloudPending.delete(remote.id);cloudConflicts.delete(remote.id);
+     cacheRemove(pendingKey(remote.id));storeHouse(remote);return remote;
+    }
+    const keep=local||onPhone||remote;
+    if(local&&onPhone&&local!==remote)keep.data=local.data;
+    cloudPending.set(remote.id,keep);
+    if(remote.revision!==keep.revision&&JSON.stringify(remote.data)!==JSON.stringify(keep.data))
+      cloudConflicts.add(remote.id);
+    storeHouse(keep);
+    return keep;
+   }
+   synced.push(remote);storeHouse(remote);return remote;
+  });
+  cacheWrite('houses',houses.map(h=>({id:h.id,name:h.name,data:h.data,revision:h.revision})));
+  hi=Math.max(0,houses.findIndex(h=>h.id===selectedHouseId));
+  fi=Math.min(selectedFloor,Math.max(0,floors().length-1));
+  ri=Math.min(selectedRoom,Math.max(0,rooms().length-1));
+  render();
+  const remoteHouse=server.find(h=>h.id===selectedHouseId);
+  if(remoteHouse&&houseCountTotal(current())!==houseCountTotal(remoteHouse))displayComparison(server);
+  else $('syncComparison').classList.add('hidden');
+  if(cloudConflicts.size)message('Refresh completed · sync conflict: phone data preserved');
+  else if(cloudPending.size)message('Refresh completed · unsynced phone edits preserved ('+cloudPending.size+' house)');
+  else message('Updated from cloud ✓'+(pendingBefore?' · pending changes synced':''));
+ }catch(e){
+  message('Refresh failed · phone counts preserved: '+e.message);
+ }finally{
+  button.disabled=false;button.textContent='↻ Refresh / Sync';refreshInProgress=false;
+ }
+}
+function persist(previous){queueSave(current());render()}
+function modify(t,delta){
+ const r=nowRoom();r.counts??={};
+ const next=Math.max(0,Number(r.counts[t]||0)+delta);
+ if(next===r.counts[t])return;
+ r.counts[t]=next;
+ // Keep the buttons in the DOM; replacing them after each press drops rapid iPhone taps.
+ const row=[...$('counters').children].find(x=>x.dataset.type===t);
+ if(row){row.querySelector('strong').textContent=next;row.querySelector('button').disabled=(next===0)}
+ refreshNumbers();queueSave(current());
+}
+
+// Avoid accidental iOS Safari gesture magnification during rapid counting.
+// Ordinary one-finger scrolling remains enabled.
+for(const gestureType of ['gesturestart','gesturechange','gestureend']){
+ document.addEventListener(gestureType,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+}
+document.addEventListener('touchmove',e=>{
+ if(e.touches.length>1&&e.cancelable)e.preventDefault();
+},{passive:false});
+document.addEventListener('dblclick',e=>{if(e.target.closest('.counter button'))e.preventDefault()},{passive:false});$('syncNow').onclick=refreshSync;$('compareNow').onclick=compareWithCloud;$('signin').onclick=login;$('password').onkeydown=e=>{if(e.key==='Enter')login()};$('logout').onclick=async()=>{for(const h of [...cloudPending.values()])await flushSave(h);if(cloudPending.size){alert('Counts are saved on this phone but not synced. Sign out only after they sync.');return}auth=null;cacheRemove('auth');sessionStorage.removeItem('eb_test_auth');showLogin('Signed out')};$('house').onchange=e=>{hi=Number(e.target.value);fi=ri=0;expandedRooms.clear();render()};$('floor').onchange=e=>{fi=Number(e.target.value);ri=0;expandedRooms.clear();render()};$('room').onchange=e=>{ri=Number(e.target.value);expandedRooms.add(ri);render()};$('done').onclick=()=>{nowRoom().done=!nowRoom().done;refreshNumbers();queueSave(current());drawPlan()};
+window.addEventListener('online',()=>{message('Online · reconnecting');autoRefresh('reconnected')});
+window.addEventListener('offline',()=>message('Offline · counts saved on phone'));
+window.addEventListener('pagehide',()=>{for(const h of cloudPending.values())persistLocalPending(h)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoRefresh('foreground')});
+window.addEventListener('pageshow',()=>autoRefresh('page reopened'));
+window.addEventListener('focus',()=>autoRefresh('focused'));
+setInterval(()=>{if(!document.hidden)autoRefresh('periodic')},20000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+(async()=>{try{
+ auth=cacheRead('auth')||JSON.parse(sessionStorage.getItem('eb_test_auth')||'null');
+ if(auth)await load();
+ else showLogin('Sign in online once to enable offline reopening on this device');
+}catch(e){if(!openCachedHouses())showLogin(e.message)}})();
+</script></body></html>
