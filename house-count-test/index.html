@@ -53,6 +53,84 @@ button,summary,.counter,.eb-room-header,.eb-custom-section{touch-action:manipula
 #app>.row:first-child .syncActions{justify-content:flex-start}
 #roomAccordion .eb-custom-item.eb-custom-new{border-left:3px solid #24824f;padding-left:8px;background:#f0faef;border-radius:5px}
 </style></head><body><header><h1>Electric Boyes · House Count</h1><small>Private field test · Authorized testers</small></header><main><section class="card" id="login"><h2>Sign in</h2><p class="muted">Use your existing Supabase password.</p><label>Email</label><input id="email" value="" autocomplete="username" type="email"><label>Password</label><input id="password" autocomplete="current-password" type="password"><button class="primary" id="signin">Sign in</button><p id="loginmsg" class="muted"></p></section><section id="app" class="hidden"><div class="row" style="margin-bottom:14px"><span id="status" role="status" aria-live="polite">Connecting...</span><div class="syncActions"><button id="syncNow" type="button" class="primary" aria-label="Refresh and sync cloud changes">↻ Refresh / Sync</button><button id="compareNow" type="button" title="Compare this phone with the cloud">Compare</button><button id="logout">Sign out</button></div></div><div id="syncComparison" class="card hidden" aria-live="polite"></div><div class="card"><label>House</label><select id="house"></select><div class="row"><div><div class="muted">Total devices</div><div class="total" id="total">0</div></div><div id="houseprogress" class="muted"></div></div><div class="progress"><div id="housebar"></div></div></div><div class="card"><label>Floor</label><select id="floor"></select><div class="row"><label>Room</label><span id="floorprogress" class="muted"></span></div><select id="room"></select><div class="progress"><div id="floorbar"></div></div></div><details class="card" id="planSection"><summary style="font-weight:700">Floor plan reference (optional)</summary><div class="muted" style="margin:10px 0">Reference drawing only. Select rooms from the coloured headers below.</div><div id="floorPlan" class="empty"><img id="floorImage" alt="Floor plan reference" hidden><svg id="roomOutlines" viewBox="0 0 1 1" preserveAspectRatio="none"></svg><div id="floorPins"></div><span id="missingPlan">No reference drawing available</span></div><span id="planState" class="muted" hidden></span><div id="roomChips" hidden></div><p id="planInstructions" hidden></p><div id="planAction" hidden><button id="placeMarker"></button><button id="traceRoom"></button><button id="finishTrace"></button><button id="undoTrace"></button><button id="cancelMarker"></button></div><label id="planUploader" hidden><input type="file" id="uploadPlan" accept="image/jpeg,image/png,image/webp"></label><p id="unmappedNotice" hidden></p><p id="uploadState" hidden></p></details><div id="roomAccordion" aria-label="Rooms on selected floor"></div><div id="roomSticky" class="roomSticky"><div class="roomStickyMeta"><div id="stickyLocation" class="muted"></div><strong id="stickyRoom">Room</strong><span id="stickyCount" class="muted">0 devices</span></div><button id="done" class="roomDone">Mark room complete</button></div><div class="card"><div class="row"><h3 style="margin:0">Box and device counts</h3><strong id="roomtotal">0 devices</strong></div><div id="counters"></div></div><p class="notice">Test version: room lists and cloud counts are available. The original floor-plan images are not included in this secure test yet. Do not use this to replace your existing field records until the iPhone tests pass.</p></section></main><script>
+/* Three-way House Count merge. Pure functions; no browser or network dependencies. */
+function eq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
+function copy(v){return v===undefined?undefined:JSON.parse(JSON.stringify(v))}
+function mergeHouse(base,local,remote){
+ const merged=copy(remote),conflicts=[];
+ const bf=base?.floors||[],lf=local?.floors||[],rf=remote?.floors||[];
+ if(bf.length!==lf.length||bf.length!==rf.length)return {merged:copy(local),conflicts:[{path:'structure',label:'Floor list changed',base:null,local:null,remote:null}]};
+ function choose(path,label,b,l,r,set){
+  if(eq(l,b))return;
+  if(eq(r,b)||eq(l,r)){set(copy(l));return}
+  conflicts.push({path,label,base:copy(b),local:copy(l),remote:copy(r)});
+ }
+ for(let fi=0;fi<lf.length;fi++){
+  const brooms=bf[fi].rooms||[],lrooms=lf[fi].rooms||[],rrooms=rf[fi].rooms||[];
+  if(brooms.length!==lrooms.length||brooms.length!==rrooms.length){conflicts.push({path:'floor/'+fi,label:'Room list changed',base:null,local:null,remote:null});continue}
+  for(let ri=0;ri<lrooms.length;ri++){
+   const b=brooms[ri],l=lrooms[ri],r=rrooms[ri],m=merged.floors[fi].rooms[ri],id=fi+'/'+ri;
+   if(b.name!==l.name||b.name!==r.name){conflicts.push({path:'room/'+id,label:'Room name changed',base:b.name,local:l.name,remote:r.name});continue}
+   m.counts??={};
+   const types=new Set([...Object.keys(b.counts||{}),...Object.keys(l.counts||{}),...Object.keys(r.counts||{})]);
+   for(const type of types){
+    const before=Number(b.counts?.[type]||0),phone=Number(l.counts?.[type]||0),cloud=Number(r.counts?.[type]||0);
+    choose('count/'+id+'/'+type,b.name+' / '+type,before,phone,cloud,value=>{m.counts[type]=value});
+   }
+   choose('done/'+id,b.name+' / completion',!!b.done,!!l.done,!!r.done,v=>{m.done=v});
+   const localItemChange=!eq(l.counts||{},b.counts||{})||!eq(l.customDevices||[],b.customDevices||[]);
+   const remoteItemChange=!eq(r.counts||{},b.counts||{})||!eq(r.customDevices||[],b.customDevices||[]);
+   if((!b.done && r.done && localItemChange)||(!b.done && l.done && remoteItemChange)){
+    conflicts.push({path:'completion-review/'+id,label:b.name+' / completion requires checking new counts',base:!!b.done,local:!!l.done,remote:!!r.done});
+    m.done=false;
+   }
+   const bm=new Map((b.customDevices||[]).map(x=>[x.id,x])),lm=new Map((l.customDevices||[]).map(x=>[x.id,x])),rm=new Map((r.customDevices||[]).map(x=>[x.id,x]));
+   const out=new Map([...rm].map(([key,v])=>[key,copy(v)]));
+   const ids=new Set([...bm.keys(),...lm.keys(),...rm.keys()]);
+   for(const deviceId of ids){
+    choose('custom/'+id+'/'+deviceId,b.name+' / custom '+(lm.get(deviceId)?.name||rm.get(deviceId)?.name||deviceId),bm.get(deviceId),lm.get(deviceId),rm.get(deviceId),v=>{if(v===undefined)out.delete(deviceId);else out.set(deviceId,v)});
+   }
+   m.customDevices=[...out.values()];
+   // Other room metadata (including floor-plan image/geometry) comes from the latest cloud copy.
+  }
+ }
+ return {merged,conflicts};
+}
+function resolveConflict(merged,conflict,choice,numberValue){
+ const out=copy(merged),parts=conflict.path.split('/');
+ const value=choice==='cloud'?copy(conflict.remote):choice==='phone'?copy(conflict.local):numberValue;
+ if(parts[0]==='count'){if(!Number.isInteger(value)||value<0)throw Error('Quantity must be a nonnegative integer');out.floors[+parts[1]].rooms[+parts[2]].counts[parts.slice(3).join('/')]=value}
+ else if(parts[0]==='done'){out.floors[+parts[1]].rooms[+parts[2]].done=!!value}
+ else if(parts[0]==='custom'){const room=out.floors[+parts[1]].rooms[+parts[2]],id=parts.slice(3).join('/');room.customDevices=(room.customDevices||[]).filter(x=>x.id!==id);if(value!==undefined)room.customDevices.push(copy(value))}
+ else throw Error('Structural conflict requires human review');
+ return out;
+}
+
+
+function compareLegacyHouse(phone,cloud){
+ const merged=copy(cloud),conflicts=[];
+ const pf=phone.floors||[],cf=cloud.floors||[];
+ if(pf.length!==cf.length)return {merged,conflicts:[{path:'legacy',label:'Floor list differs; inspect manually',base:null,local:null,remote:null}]};
+ for(let fi=0;fi<pf.length;fi++){
+  const pr=pf[fi].rooms||[],cr=cf[fi].rooms||[];
+  if(pr.length!==cr.length)return {merged,conflicts:[{path:'legacy',label:'Room list differs; inspect manually',base:null,local:null,remote:null}]};
+  for(let ri=0;ri<pr.length;ri++){
+   const a=pr[ri],b=cr[ri],id=fi+'/'+ri;
+   if(a.name!==b.name)return {merged,conflicts:[{path:'legacy',label:'Room identity differs; inspect manually',base:null,local:null,remote:null}]};
+   for(const type of new Set([...Object.keys(a.counts||{}),...Object.keys(b.counts||{})])){
+    const av=Number(a.counts?.[type]||0),bv=Number(b.counts?.[type]||0);
+    if(av!==bv)conflicts.push({path:'count/'+id+'/'+type,label:a.name+' / '+type,base:null,local:av,remote:bv});
+   }
+   if(!!a.done!==!!b.done)conflicts.push({path:'done/'+id,label:a.name+' / completion',base:null,local:!!a.done,remote:!!b.done});
+   const am=new Map((a.customDevices||[]).map(x=>[x.id,x])),bm=new Map((b.customDevices||[]).map(x=>[x.id,x]));
+   for(const key of new Set([...am.keys(),...bm.keys()])){
+    if(!eq(am.get(key),bm.get(key)))conflicts.push({path:'custom/'+id+'/'+key,label:a.name+' / custom '+(am.get(key)?.name||bm.get(key)?.name||key),base:null,local:copy(am.get(key)),remote:copy(bm.get(key))});
+   }
+  }
+ }
+ return {merged,conflicts};
+}
+
 const SUPABASE_URL='https://mwudepnntyjiuprtwols.supabase.co';
 const KEY='sb_publishable_yu0B0pP2UQNplkrClxDRnQ_X3bEjLei';
 const $=x=>document.getElementById(x);
@@ -89,6 +167,51 @@ function localCount(){
  return entries.filter(h=>cacheRead(pendingKey(h.id))).length;
 }
 let auth=null,houses=[],hi=0,fi=0,ri=0,busy=false;
+// Last confirmed whole-house snapshot is a baseline, never an unsynced local draft.
+const mergeBases=new Map();
+function baselineKey(id){return 'confirmed_merge_base_'+id}
+function confirmedBase(h,data){
+ const snapshot=structuredClone(data);
+ mergeBases.set(h.id,snapshot);
+ cacheWrite(baselineKey(h.id),snapshot);
+}
+function confirmedBaseFor(id){return mergeBases.get(id)||cacheRead(baselineKey(id))}
+function markMergeConflict(h,remote,reason){
+ cloudConflicts.add(h.id);cloudPending.set(h.id,h);persistLocalPending(h);
+ message(reason||'This room has overlapping changes. Compare before resolving.');
+ if(!$('app').classList.contains('hidden')&&current()?.id===h.id)displayComparison([remote]);
+}
+function reconcileStaleHouse(h,remote){
+ if(JSON.stringify(h.data)===JSON.stringify(remote.data)){
+  h.revision=remote.revision;confirmedBase(h,remote.data);
+  cloudPending.delete(h.id);cloudConflicts.delete(h.id);
+  cacheRemove(pendingKey(h.id));storeHouse(h);return true;
+ }
+ const base=confirmedBaseFor(h.id);
+ if(!base){
+  markMergeConflict(h,remote,'Older unsynced copy has no confirmed baseline: review before replacing.');
+  return false;
+ }
+ const result=mergeHouse(base,h.data,remote.data);
+ if(result.conflicts.length){
+  markMergeConflict(h,remote,result.conflicts.length+' overlapping changes require review; phone data preserved.');
+  return false;
+ }
+ // Preserve uncommon room/floor metadata changes: mergeHouse handles counters, custom items and completion.
+ // A local-only layout/plan change must not silently disappear when integrating newer cloud data.
+ const scrub=(data)=>({floors:(data?.floors||[]).map(f=>({
+  ...Object.fromEntries(Object.entries(f).filter(([k])=>k!=='rooms')),
+  rooms:(f.rooms||[]).map(r=>Object.fromEntries(Object.entries(r).filter(([k])=>!['counts','done','customDevices'].includes(k))))
+ }))});
+ if(JSON.stringify(scrub(base))!==JSON.stringify(scrub(h.data))){
+  markMergeConflict(h,remote,'Room or floor details changed locally. Review before merging.');
+  return false;
+ }
+ h.data=result.merged;h.revision=remote.revision;
+ confirmedBase(h,remote.data);storeHouse(h);persistLocalPending(h);
+ cloudConflicts.delete(h.id);return true;
+}
+
 function rememberSelection(){
  if(!houses.length)return;
  cacheWrite('last_selection',{houseId:current().id,floor:fi,room:ri});
@@ -131,23 +254,23 @@ async function load(){
   const server=await res.json();if(!server.length)throw Error('No houses found');
   houses=server.map(h=>{
    const pending=cacheRead(pendingKey(h.id));
-   if(!pending?.data)return h;
-   // Never overwrite the phone's unsynced counts with a cloud download.
+    if(!pending?.data){confirmedBase(h,h.data);return h}
+    const remote=structuredClone(h);
    cloudPending.set(h.id,h);
-   if(pending.revision===h.revision){h.data=pending.data}
-   else if(JSON.stringify(pending.data)===JSON.stringify(h.data)){
-    cacheRemove(pendingKey(h.id));cloudPending.delete(h.id);
-   }else{
-    h.data=pending.data;h.revision=pending.revision;cloudConflicts.add(h.id);
-   }
-   return h;
+    h.data=pending.data;h.revision=pending.revision;
+    if(pending.revision===remote.revision){confirmedBase(h,remote.data)}
+    else reconcileStaleHouse(h,remote);
+    return h;
   });
   cacheWrite('houses',server.map(h=>({id:h.id,name:h.name,data:h.data,revision:h.revision})));
   houses.forEach(storeHouse);
   restoreSelection();
   $('login').classList.add('hidden');$('app').classList.remove('hidden');
   message(cloudConflicts.size?'Sync conflict: phone changes preserved. Do not overwrite.':cloudPending.size?'Saved on phone · syncing pending edits':'Saved to cloud ✓');
-  render();for(const h of cloudPending.values())if(!cloudConflicts.has(h.id))setTimeout(()=>flushSave(h),150);
+   render();
+   const blocked=current()&&cloudConflicts.has(current().id);
+   if(blocked)compareWithCloud();
+   for(const h of cloudPending.values())if(!cloudConflicts.has(h.id))setTimeout(()=>flushSave(h),150);
  }catch(e){
   if(e.authDenied)throw e; // Do not bypass an explicit online membership denial using offline cache.
   if(openCachedHouses())return;
@@ -551,13 +674,22 @@ async function flushSave(h){
   const r=await api('/rest/v1/eb_count_test_houses?id=eq.'+encodeURIComponent(h.id)+'&revision=eq.'+rev+'&select=id,revision',{method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify({data:snapshot,revision:rev+1,updated_at:new Date().toISOString()})});
   if(!r.ok)throw Error('HTTP '+r.status);
   const rows=await r.json();
-  if(!rows.length){
-   // Do not discard local changes if another device changed the cloud copy.
-   cloudConflicts.add(h.id);message('Sync conflict · local changes preserved. Contact support.');return;
-  }
+   if(!rows.length){
+    const response=await api('/rest/v1/eb_count_test_houses?id=eq.'+
+      encodeURIComponent(h.id)+'&select=id,name,data,revision',{headers:{'Cache-Control':'no-cache'}});
+    if(!response.ok)throw Error('Could not retrieve newest cloud version ('+response.status+')');
+    const remote=(await response.json())[0];
+    if(!remote)throw Error('Cloud house not found while resolving stale save');
+    if(reconcileStaleHouse(h,remote)){
+      message('Independent room changes merged · syncing both counts');
+      // Normal finally block schedules a guarded CAS retry. Never overwrite remote blindly.
+    }
+    return;
+   }
   cloudRetryCounts.delete(h.id);
-  h.revision=rows[0].revision;
-  if((changeSerial.get(h.id)||0)===serial){
+   h.revision=rows[0].revision;
+   confirmedBase(h,snapshot);
+   if((changeSerial.get(h.id)||0)===serial){
    cloudPending.delete(h.id);cacheRemove(pendingKey(h.id));storeHouse(h);
    message('Saved to cloud ✓');
   }else{
@@ -617,7 +749,7 @@ async function useLatestCloudForCurrentHouse(){
   const phoneTotal=houseCountTotal(original),remoteTotal=houseCountTotal(remote);
   if(JSON.stringify(original.data)===JSON.stringify(remote.data)){
    cloudPending.delete(targetId);cloudConflicts.delete(targetId);
-   cacheRemove(pendingKey(targetId));storeHouse(remote);
+   cacheRemove(pendingKey(targetId));confirmedBase(remote,remote.data);storeHouse(remote);
    houses[hi]=remote;render();$('syncComparison').classList.add('hidden');
    message('Phone already matches cloud ✓');return;
   }
@@ -633,7 +765,7 @@ async function useLatestCloudForCurrentHouse(){
   changeSerial.delete(targetId);
   cacheRemove(pendingKey(targetId));
   houses[index]=remote;
-  storeHouse(remote);
+  confirmedBase(remote,remote.data);storeHouse(remote);
   const cached=cacheWrite('houses',houses.map(h=>({id:h.id,name:h.name,data:h.data,revision:h.revision})));
   hi=index;render();$('syncComparison').classList.add('hidden');
   message(cached?'Latest cloud counts loaded ✓ · phone recovery copy saved':'Cloud counts loaded but phone storage is full · keep page open');
@@ -716,6 +848,7 @@ async function refreshSync(automatic=false){
    if(!items.length)break;
    await Promise.all(items.map(h=>flushSave(h)));
   }
+  if(cloudSaving.size){message('Save still in progress · retry refresh after it finishes');return}
   // Fetch fresh server data independently of the sign-in flow.
   const res=await api('/rest/v1/eb_count_test_houses?select=id,name,data,revision&order=name',{headers:{'Cache-Control':'no-cache'}});
   if(!res.ok)throw Error('Cloud refresh returned HTTP '+res.status);
@@ -735,17 +868,17 @@ async function refreshSync(automatic=false){
    if(pending){
     if(local&&JSON.stringify(local.data)===JSON.stringify(remote.data)){
      cloudPending.delete(remote.id);cloudConflicts.delete(remote.id);
-     cacheRemove(pendingKey(remote.id));storeHouse(remote);return remote;
+     cacheRemove(pendingKey(remote.id));confirmedBase(remote,remote.data);storeHouse(remote);return remote;
     }
     const keep=local||onPhone||remote;
-    if(local&&onPhone&&local!==remote)keep.data=local.data;
-    cloudPending.set(remote.id,keep);
-    if(remote.revision!==keep.revision&&JSON.stringify(remote.data)!==JSON.stringify(keep.data))
-      cloudConflicts.add(remote.id);
-    storeHouse(keep);
+     if(local&&onPhone&&local!==remote)keep.data=local.data;
+     cloudPending.set(remote.id,keep);
+     if(!cloudConflicts.has(remote.id)&&remote.revision!==keep.revision)
+       {if(reconcileStaleHouse(keep,remote))mergedDuringRefresh=true;}
+     storeHouse(keep);
     return keep;
    }
-   synced.push(remote);storeHouse(remote);return remote;
+   synced.push(remote);confirmedBase(remote,remote.data);storeHouse(remote);return remote;
   });
   cacheWrite('houses',houses.map(h=>({id:h.id,name:h.name,data:h.data,revision:h.revision})));
   hi=Math.max(0,houses.findIndex(h=>h.id===liveSelection.houseId));
