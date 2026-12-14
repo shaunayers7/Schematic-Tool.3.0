@@ -479,7 +479,7 @@ function modifyRoom(index,type,delta){
 }
 function render(){if(!houses.length)return;hi=Math.min(hi,houses.length-1);$('house').replaceChildren();houses.forEach((h,i)=>option($('house'),h.name,i));$('house').value=hi;fi=Math.min(fi,floors().length-1);$('floor').replaceChildren();floors().forEach((f,i)=>option($('floor'),f.name,i));$('floor').value=fi;ri=Math.min(ri,rooms().length-1);$('room').replaceChildren();rooms().forEach((r,i)=>option($('room'),r.name,i));$('room').value=ri;const all=floors().flatMap(f=>f.rooms),complete=all.filter(r=>r.done).length,fdone=rooms().filter(r=>r.done).length,total=all.reduce((a,r)=>a+count(r),0);$('total').textContent=total;$('houseprogress').textContent=complete+'/'+all.length+' rooms';$('floorprogress').textContent=fdone+'/'+rooms().length+' done';$('housebar').style.width=(all.length?100*complete/all.length:0)+'%';$('floorbar').style.width=(rooms().length?100*fdone/rooms().length:0)+'%';$('roomtotal').textContent=count(nowRoom())+' devices';$('stickyLocation').textContent=current().name+' · '+floors()[fi].name;$('stickyRoom').textContent=nowRoom().name;$('stickyCount').textContent=count(nowRoom())+' devices';$('done').textContent=nowRoom().done?'Done ✓ · Undo':'Done with room';$('done').classList.toggle('isDone',!!nowRoom().done);$('counters').replaceChildren();for(const [type,weight] of TYPES){const d=document.createElement('div');d.className='counter';d.dataset.type=type;const lbl=document.createElement('span');lbl.textContent=type+' · '+weight+' device'+(weight===1?'':'s');const group=document.createElement('div');group.className='buttons';const minus=document.createElement('button');minus.textContent='−';const n=document.createElement('strong');n.textContent=nowRoom().counts?.[type]||0;const plus=document.createElement('button');plus.textContent='+';minus.disabled=!(nowRoom().counts?.[type]>0);plus.disabled=false;minus.onclick=()=>modify(type,-1);plus.onclick=()=>modify(type,1);installFastTouch(minus);installFastTouch(plus);group.append(minus,n,plus);d.append(lbl,group);$('counters').append(d)}$('done').disabled=false;renderRoomAccordion();drawPlan()}
 
-const cloudPending=new Map(),cloudSaving=new Set(),cloudTimers=new Map(),changeSerial=new Map();const cloudConflicts=new Set();
+const cloudPending=new Map(),cloudSaving=new Set(),cloudTimers=new Map(),changeSerial=new Map();const cloudConflicts=new Set();const cloudRetryCounts=new Map();
 function refreshNumbers(){
  const h=current(),all=h.data.floors.flatMap(f=>f.rooms),done=all.filter(r=>r.done).length,fdone=rooms().filter(r=>r.done).length;
  const total=all.reduce((n,r)=>n+count(r),0),r=nowRoom();
@@ -495,6 +495,7 @@ function refreshNumbers(){
 }
 function queueSave(h){
  changeSerial.set(h.id,(changeSerial.get(h.id)||0)+1);
+ cloudRetryCounts.delete(h.id);
  cloudPending.set(h.id,h);
  const stored=persistLocalPending(h);
  if(stored)message(navigator.onLine?'Saved on phone · cloud syncing':'Saved on phone · offline');
@@ -516,6 +517,7 @@ async function flushSave(h){
    // Do not discard local changes if another device changed the cloud copy.
    cloudConflicts.add(h.id);message('Sync conflict · local changes preserved. Contact support.');return;
   }
+  cloudRetryCounts.delete(h.id);
   h.revision=rows[0].revision;
   if((changeSerial.get(h.id)||0)===serial){
    cloudPending.delete(h.id);cacheRemove(pendingKey(h.id));storeHouse(h);
@@ -525,11 +527,15 @@ async function flushSave(h){
   }
  }catch(e){
   persistLocalPending(h);
-  message('Saved on phone · cloud unavailable');
+  cloudRetryCounts.set(h.id,Math.min(6,(cloudRetryCounts.get(h.id)||0)+1));
+  message('Saved on phone · cloud unavailable; will retry');
  }finally{
   cloudSaving.delete(h.id);
-  if(cloudPending.has(h.id)&&!cloudConflicts.has(h.id)&&navigator.onLine)
-   cloudTimers.set(h.id,setTimeout(()=>flushSave(h),900));
+  if(cloudPending.has(h.id)&&!cloudConflicts.has(h.id)&&navigator.onLine){
+   const failures=cloudRetryCounts.get(h.id)||0;
+   const retryDelay=failures?Math.min(60000,3000*Math.pow(2,failures-1)):900;
+   cloudTimers.set(h.id,setTimeout(()=>flushSave(h),retryDelay));
+  }
  }
 }
 
