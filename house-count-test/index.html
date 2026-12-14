@@ -132,7 +132,7 @@ async function load(){
 
 let selectedPlanUrl=null,placingMarker=false,tracingRoom=false,traceCorners=[];
 function planPath(){return current().id+'/floor-'+fi+'.'+(floors()[fi].planExt||'jpg')}
-function selectRoom(i){ri=i;expandedRooms.add(i);renderRoomAccordion();document.getElementById('roomAccordion').querySelectorAll('.eb-room')[i]?.scrollIntoView({block:'start',behavior:'smooth'})}
+function selectRoom(i){ri=i;expandedRooms.add(i);renderRoomAccordion();document.getElementById('roomAccordion').querySelector('.eb-room[data-room="'+i+'"]')?.scrollIntoView({block:'start',behavior:'smooth'})}
 async function drawPlan(){
  const floor=floors()[fi],img=$('floorImage'),wrap=$('floorPlan'),pins=$('floorPins'),chips=$('roomChips'),outlines=$('roomOutlines');
  const old=wrap.dataset.key||'', next=floor.planPath||'';
@@ -541,13 +541,12 @@ function compareRooms(local,remote){
   if(!lf||!rf)continue;
   for(let j=0;j<Math.max(lf.rooms.length,rf.rooms.length);j++){
    const lr=lf.rooms[j],rr=rf.rooms[j];if(!lr||!rr)continue;
-   if(count(lr)!==count(rr)){
-    const types=new Set([...Object.keys(lr.counts||{}),...Object.keys(rr.counts||{})]);
-    const changed=[...types].filter(t=>Number(lr.counts?.[t]||0)!==Number(rr.counts?.[t]||0))
-     .map(t=>t+': phone '+(lr.counts?.[t]||0)+', cloud '+(rr.counts?.[t]||0));
-    if(JSON.stringify(lr.customDevices||[])!==JSON.stringify(rr.customDevices||[]))changed.push('custom devices differ');
-    rows.push({label:(lf.name||'Floor')+' / '+lr.name,local:count(lr),remote:count(rr),types:changed});
-   }
+   const types=new Set([...Object.keys(lr.counts||{}),...Object.keys(rr.counts||{})]);
+   const changed=[...types].filter(t=>Number(lr.counts?.[t]||0)!==Number(rr.counts?.[t]||0))
+    .map(t=>t+': phone '+(lr.counts?.[t]||0)+', cloud '+(rr.counts?.[t]||0));
+   if(JSON.stringify(lr.customDevices||[])!==JSON.stringify(rr.customDevices||[]))changed.push('custom devices differ');
+   if(!!lr.done!==!!rr.done)changed.push('room completion differs');
+   if(changed.length)rows.push({label:(lf.name||'Floor')+' / '+lr.name,local:count(lr),remote:count(rr),types:changed});
   }
  }
  return rows;
@@ -647,7 +646,7 @@ async function refreshSync(automatic=false){
   ri=Math.min(selectedRoom,Math.max(0,rooms().length-1));
   render();
   const remoteHouse=server.find(h=>h.id===selectedHouseId);
-  if(remoteHouse&&houseCountTotal(current())!==houseCountTotal(remoteHouse))displayComparison(server);
+  if(remoteHouse&&(cloudConflicts.has(remoteHouse.id)||compareRooms(current(),remoteHouse).length))displayComparison(server);
   else $('syncComparison').classList.add('hidden');
   if(cloudConflicts.size)message('Refresh completed · sync conflict: phone data preserved');
   else if(cloudPending.size)message('Refresh completed · unsynced phone edits preserved ('+cloudPending.size+' house)');
@@ -686,7 +685,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 window.addEventListener('pageshow',()=>autoRefresh('page reopened'));
 window.addEventListener('focus',()=>autoRefresh('focused'));
 setInterval(()=>{if(!document.hidden)autoRefresh('periodic')},20000);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
 (async()=>{try{
  auth=cacheRead('auth')||JSON.parse(sessionStorage.getItem('eb_test_auth')||'null');
  if(auth)await load();
