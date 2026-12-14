@@ -474,7 +474,7 @@ function addRoomArea(){
  return true;
 }
 function count(r){
- const standard=TYPES.reduce((n,[t,w])=>n+(Number(r.counts?.[t]||0)*w),0);
+ const standard=TYPES.reduce((n,[t,w])=>n+(RETIRED_TYPES.has(t)?0:Number(r.counts?.[t]||0)*w),0);
  const custom=(Array.isArray(r.customDevices)?r.customDevices:[]).reduce((n,d)=>n+Number(d.quantity||0)*Number(d.weight||0),0);
  return Math.round((standard+custom)*100)/100;
 }
