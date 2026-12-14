@@ -99,6 +99,11 @@ button,summary,.counter,.eb-room-header,.eb-custom-section{touch-action:manipula
  .eb-material-legacy{font-size:12px}
  .eb-box-variants .counter{gap:5px}
 }
+/* Keep completion in view without scrolling through the full list of box types. */
+.eb-room-top-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;
+  padding:5px 2px 11px;margin-bottom:4px;border-bottom:1px solid #e3eaee}
+.eb-room-top-actions .roomDone{min-height:46px;min-width:142px;padding:9px 14px;font-size:15px;font-weight:750}
+.eb-box-group:not([open]) .eb-box-heading{min-height:46px;padding:11px 12px}
 </style></head><body><header><h1>Electric Boyes · House Count</h1><small>Private field test · Authorized testers</small></header><main><section class="card" id="login"><h2>Sign in</h2><p class="muted">Use your existing Supabase password.</p><label>Email</label><input id="email" value="" autocomplete="username" type="email"><label>Password</label><input id="password" autocomplete="current-password" type="password"><button class="primary" id="signin">Sign in</button><p id="loginmsg" class="muted"></p></section><section id="app" class="hidden"><div class="row" style="margin-bottom:14px"><span id="status" role="status" aria-live="polite">Connecting...</span><div class="syncActions"><button id="syncNow" type="button" class="primary" aria-label="Refresh and sync cloud changes">↻ Refresh / Sync</button><button id="compareNow" type="button" title="Compare this phone with the cloud">Compare</button><button id="logout">Sign out</button></div></div><div id="syncComparison" class="card hidden" aria-live="polite"></div><div class="card"><label>House</label><select id="house"></select><div class="row"><div><div class="muted">Total devices</div><div class="total" id="total">0</div></div><div id="houseprogress" class="muted"></div></div><div class="progress"><div id="housebar"></div></div></div><div class="card"><div class="eb-add-row"><label for="floor">Floor / area</label><button id="addFloor" type="button" class="eb-add-area">+ Add floor / exterior area</button></div><select id="floor"></select><div class="row"><label for="room">Room / location</label><span id="floorprogress" class="muted"></span></div><select id="room"></select><button id="addRoom" type="button" class="eb-add-area">+ Add room / outside location</button><div class="progress"><div id="floorbar"></div></div></div><details class="card" id="planSection"><summary style="font-weight:700">Floor plan reference (optional)</summary><div class="muted" style="margin:10px 0">Reference drawing only. Select rooms from the coloured headers below.</div><div id="floorPlan" class="empty"><img id="floorImage" alt="Floor plan reference" hidden><svg id="roomOutlines" viewBox="0 0 1 1" preserveAspectRatio="none"></svg><div id="floorPins"></div><span id="missingPlan">No reference drawing available</span></div><span id="planState" class="muted" hidden></span><div id="roomChips" hidden></div><p id="planInstructions" hidden></p><div id="planAction" hidden><button id="placeMarker"></button><button id="traceRoom"></button><button id="finishTrace"></button><button id="undoTrace"></button><button id="cancelMarker"></button></div><label id="planUploader" hidden><input type="file" id="uploadPlan" accept="image/jpeg,image/png,image/webp"></label><p id="unmappedNotice" hidden></p><p id="uploadState" hidden></p></details><div id="roomAccordion" aria-label="Rooms on selected floor"></div><div id="roomSticky" class="roomSticky"><div class="roomStickyMeta"><div id="stickyLocation" class="muted"></div><strong id="stickyRoom">Room</strong><span id="stickyCount" class="muted">0 devices</span></div><button id="done" class="roomDone">Mark room complete</button></div><div class="card"><div class="row"><h3 style="margin:0">Box and device counts</h3><strong id="roomtotal">0 devices</strong></div><div id="counters"></div></div><p class="notice">Test version: room lists and cloud counts are available. The original floor-plan images are not included in this secure test yet. Do not use this to replace your existing field records until the iPhone tests pass.</p></section></main><script>
 /* Three-way House Count merge. Pure functions; no browser or network dependencies. */
 function eq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
@@ -281,8 +286,12 @@ function createGroupedCounters(container,room,index,opts={}){
     (Number(room.counts?.[type]||0)>0||!hidden.has(type)));
   if(!visible.length)continue;
   const fold=document.createElement('details');fold.className='eb-box-group';fold.dataset.group=group.id;
-  // Existing nonzero groups start open; zero groups are compact until tapped.
-  if(groupCount(room,group)>0)fold.open=true;
+  // Every group starts folded, even with saved counts; preserve user-opened groups during redraws.
+  const groupKey=current().id+'|'+floors()[fi].name+'|'+room.name+'|'+group.id+'|'+(isRoom?'room':'panel');
+  fold.open=expandedBoxGroups.has(groupKey);
+  fold.addEventListener('toggle',()=>{
+   if(fold.open)expandedBoxGroups.add(groupKey);else expandedBoxGroups.delete(groupKey);
+  });
   const summary=document.createElement('summary');summary.className='eb-box-heading';
   const title=document.createElement('strong');title.textContent=group.title;
   const sub=document.createElement('span');sub.className='eb-box-subtotal';sub.textContent=groupCount(room,group)+' boxes';
@@ -576,6 +585,7 @@ function installFastTouch(button){
 }
 
 let expandedRooms=new Set();
+const expandedBoxGroups=new Set();
 function roomOrderKey(){return 'order_'+current().id+'_'+fi}
 function orderedRoomIndices(){
  const indices=rooms().map((_,i)=>i);
@@ -792,6 +802,18 @@ function renderRoomAccordion(){
   section.append(head,drag);
   if(open){
    const body=document.createElement('div');body.className='eb-room-body';
+   const actionBar=document.createElement('div');actionBar.className='eb-room-top-actions';
+   const complete=document.createElement('button');complete.type='button';
+   complete.className='roomDone'+(room.done?' isDone':'');
+   complete.textContent=room.done?'✓ Complete · Undo':'✓ Complete room';
+   complete.setAttribute('aria-label',(room.done?'Undo completion for ':'Mark complete: ')+room.name);
+   complete.onclick=()=>{
+    // Preserve every count and its sync history; room completion is a separate field.
+    room.done=!room.done;
+    refreshNumbers();queueSave(current());renderRoomAccordion();
+   };
+   actionBar.append(complete);
+   body.append(actionBar);
    const hidden=new Set(hiddenTypes(index));
    createGroupedCounters(body,room,index,{hidden,isRoom:true});
    const hiddenZero=TYPES.filter(([type])=>hidden.has(type)&&Number(room.counts?.[type]||0)===0);
@@ -820,10 +842,9 @@ function renderRoomAccordion(){
     toggle.onclick=()=>toggleAllZeroTypes(index);
     footer.append(toggle);
    }
-   const done=document.createElement('button');done.type='button';done.className='roomDone'+(room.done?' isDone':'');
-   done.textContent=room.done?'✓ Room complete · Undo':'Mark room complete';
-   done.onclick=()=>{room.done=!room.done;refreshNumbers();queueSave(current());renderRoomAccordion()};
-   footer.append(done);body.append(footer);section.append(body);
+   // The complete button lives at the TOP of the room; do not duplicate it below the box list.
+   if(footer.children.length)body.append(footer);
+   section.append(body);
   }
   container.append(section);
  });
@@ -1168,3 +1189,5 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{upda
  else showLogin('Sign in online once to enable offline reopening on this device');
 }catch(e){if(e.authDenied){auth=null;cacheRemove('auth');showLogin(e.message)}else if(!openCachedHouses())showLogin(e.message)}})();
 </script></body></html>
+[exit=0]
+Tip: read_file is faster for reading files (offset/length pick lines; a negative offset reads the last lines).
