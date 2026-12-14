@@ -564,6 +564,48 @@ function compareRooms(local,remote){
  }
  return rows;
 }
+async function useLatestCloudForCurrentHouse(){
+ if(!auth||!navigator.onLine){message('Connect to internet before loading cloud counts');return}
+ if(refreshInProgress){message('Sync already running; try again shortly');return}
+ const original=current();
+ if(!original){message('No house selected');return}
+ const targetId=original.id;
+ if(cloudSaving.has(targetId)){message('This house is still syncing. Wait for it to finish.');return}
+ const button=$('useCloudNow');
+ if(button)button.disabled=true;
+ try{
+  const r=await api('/rest/v1/eb_count_test_houses?id=eq.'+encodeURIComponent(targetId)+'&select=id,name,data,revision',{headers:{'Cache-Control':'no-cache'}});
+  if(!r.ok)throw Error('Cloud unavailable (HTTP '+r.status+')');
+  const found=await r.json(),remote=found[0];
+  if(!remote)throw Error('Cloud house not found');
+  if(current()?.id!==targetId)throw Error('Selected house changed. Compare again.');
+  if(cloudSaving.has(targetId))throw Error('A save is running. Try again after it finishes.');
+  const phoneTotal=houseCountTotal(original),remoteTotal=houseCountTotal(remote);
+  if(JSON.stringify(original.data)===JSON.stringify(remote.data)){
+   cloudPending.delete(targetId);cloudConflicts.delete(targetId);
+   cacheRemove(pendingKey(targetId));storeHouse(remote);
+   houses[hi]=remote;render();$('syncComparison').classList.add('hidden');
+   message('Phone already matches cloud ✓');return;
+  }
+  const agree=confirm('Use the latest CLOUD counts for '+remote.name+'?\n\nPhone: '+phoneTotal+' devices (revision '+original.revision+')\nCloud: '+remoteTotal+' devices (revision '+remote.revision+')\n\nThis replaces the unsynced phone version on this device. A recovery copy will be saved on the phone first.');
+  if(!agree){message('No changes made · phone counts preserved');return}
+  const backupKey='recovery_'+targetId+'_'+Date.now();
+  if(!cacheWrite(backupKey,{house:structuredClone(original),at:new Date().toISOString(),reason:'User selected latest cloud counts',cloudRevision:remote.revision}))
+   throw Error('Could not save a phone recovery copy. No counts replaced.');
+  const index=houses.findIndex(h=>h.id===targetId);
+  if(index<0||cloudSaving.has(targetId))throw Error('House changed while reviewing; phone copy preserved');
+  clearTimeout(cloudTimers.get(targetId));cloudTimers.delete(targetId);
+  cloudPending.delete(targetId);cloudConflicts.delete(targetId);cloudRetryCounts.delete(targetId);
+  changeSerial.delete(targetId);
+  cacheRemove(pendingKey(targetId));
+  houses[index]=remote;
+  storeHouse(remote);
+  const cached=cacheWrite('houses',houses.map(h=>({id:h.id,name:h.name,data:h.data,revision:h.revision})));
+  hi=index;render();$('syncComparison').classList.add('hidden');
+  message(cached?'Latest cloud counts loaded ✓ · phone recovery copy saved':'Cloud counts loaded but phone storage is full · keep page open');
+ }catch(e){message('Cloud not loaded · phone counts preserved: '+e.message)}
+ finally{if(button&&button.isConnected)button.disabled=false}
+}
 function displayComparison(server){
  lastServerHouses=server;
  const panel=$('syncComparison');panel.replaceChildren();
@@ -586,6 +628,11 @@ function displayComparison(server){
   const details=document.createElement('div');details.textContent='Phone '+row.local+' · Cloud '+row.remote;line.append(details);
   if(row.types.length){const small=document.createElement('small');small.textContent=row.types.join(' | ');line.append(small)}
   panel.append(line);
+ }
+ if(cloudConflicts.has(local.id)||queued){
+  const info=document.createElement('p');info.textContent='If the cloud count is correct, you can use it and keep a phone recovery copy of your unsynced version.';panel.append(info);
+  const useCloud=document.createElement('button');useCloud.type='button';useCloud.className='primary';useCloud.id='useCloudNow';
+  useCloud.textContent='Use latest cloud counts ('+cloudSum+')';useCloud.onclick=useLatestCloudForCurrentHouse;panel.append(useCloud);
  }
  const close=document.createElement('button');close.type='button';close.textContent='Close comparison';close.onclick=()=>panel.classList.add('hidden');panel.append(close);
  panel.classList.remove('hidden');
