@@ -1,5 +1,5 @@
 /* Electric Boyes House Count: cache only public app shell, never private API/image responses */
-const CACHE='eb-house-count-shell-v2';
+const CACHE='eb-house-count-shell-v3';
 const SHELL=['./','./index.html'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(async c=>{for(const path of SHELL){const req=new Request(path,{cache:'no-store'});const res=await fetch(req);if(!res.ok)throw Error('Failed to precache app shell');await c.put(path,res)}}).then(()=>self.skipWaiting()));
