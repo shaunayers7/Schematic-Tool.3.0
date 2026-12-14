@@ -104,7 +104,7 @@ button,summary,.counter,.eb-room-header,.eb-custom-section{touch-action:manipula
   padding:5px 2px 11px;margin-bottom:4px;border-bottom:1px solid #e3eaee}
 .eb-room-top-actions .roomDone{min-height:46px;min-width:142px;padding:9px 14px;font-size:15px;font-weight:750}
 .eb-box-group:not([open]) .eb-box-heading{min-height:46px;padding:11px 12px}
-</style></head><body><header><h1>Electric Boyes · House Count</h1><small>Private field test · Authorized testers</small></header><main><section class="card" id="login"><h2>Sign in</h2><p class="muted">Use your existing Supabase password.</p><label>Email</label><input id="email" value="" autocomplete="username" type="email"><label>Password</label><input id="password" autocomplete="current-password" type="password"><button class="primary" id="signin">Sign in</button><p id="loginmsg" class="muted"></p></section><section id="app" class="hidden"><div class="row" style="margin-bottom:14px"><span id="status" role="status" aria-live="polite">Connecting...</span><div class="syncActions"><button id="syncNow" type="button" class="primary" aria-label="Refresh and sync cloud changes">↻ Refresh / Sync</button><button id="compareNow" type="button" title="Compare this phone with the cloud">Compare</button><button id="logout">Sign out</button></div></div><div id="syncComparison" class="card hidden" aria-live="polite"></div><div class="card"><label>House</label><select id="house"></select><div class="row"><div><div class="muted">Total devices</div><div class="total" id="total">0</div></div><div id="houseprogress" class="muted"></div></div><div class="progress"><div id="housebar"></div></div></div><div class="card"><div class="eb-add-row"><label for="floor">Floor / area</label><button id="addFloor" type="button" class="eb-add-area">+ Add floor / exterior area</button></div><select id="floor"></select><div class="row"><label for="room">Room / location</label><span id="floorprogress" class="muted"></span></div><select id="room"></select><button id="addRoom" type="button" class="eb-add-area">+ Add room / outside location</button><div class="progress"><div id="floorbar"></div></div></div><details class="card" id="planSection"><summary style="font-weight:700">Floor plan reference (optional)</summary><div class="muted" style="margin:10px 0">Reference drawing only. Select rooms from the coloured headers below.</div><div id="floorPlan" class="empty"><img id="floorImage" alt="Floor plan reference" hidden><svg id="roomOutlines" viewBox="0 0 1 1" preserveAspectRatio="none"></svg><div id="floorPins"></div><span id="missingPlan">No reference drawing available</span></div><span id="planState" class="muted" hidden></span><div id="roomChips" hidden></div><p id="planInstructions" hidden></p><div id="planAction" hidden><button id="placeMarker"></button><button id="traceRoom"></button><button id="finishTrace"></button><button id="undoTrace"></button><button id="cancelMarker"></button></div><label id="planUploader" hidden><input type="file" id="uploadPlan" accept="image/jpeg,image/png,image/webp"></label><p id="unmappedNotice" hidden></p><p id="uploadState" hidden></p></details><div id="roomAccordion" aria-label="Rooms on selected floor"></div><div id="roomSticky" class="roomSticky"><div class="roomStickyMeta"><div id="stickyLocation" class="muted"></div><strong id="stickyRoom">Room</strong><span id="stickyCount" class="muted">0 devices</span></div><button id="done" class="roomDone">Mark room complete</button></div><div class="card"><div class="row"><h3 style="margin:0">Box and device counts</h3><strong id="roomtotal">0 devices</strong></div><div id="counters"></div></div><p class="notice">Test version: room lists and cloud counts are available. The original floor-plan images are not included in this secure test yet. Do not use this to replace your existing field records until the iPhone tests pass.</p></section></main><script>
+</style></head><body><header><h1>Electric Boyes · House Count</h1><small>Private field test · Authorized testers</small></header><main><section class="card" id="login"><h2>Sign in</h2><p class="muted">Use your existing Supabase password.</p><label>Email</label><input id="email" value="" autocomplete="username" type="email"><label>Password</label><input id="password" autocomplete="current-password" type="password"><button class="primary" id="signin">Sign in</button><button type="button" id="magic">Email a one-tap sign-in link</button><p id="loginmsg" class="muted"></p></section><section id="app" class="hidden"><div class="row" style="margin-bottom:14px"><span id="status" role="status" aria-live="polite">Connecting...</span><div class="syncActions"><button id="syncNow" type="button" class="primary" aria-label="Refresh and sync cloud changes">↻ Refresh / Sync</button><button id="compareNow" type="button" title="Compare this phone with the cloud">Compare</button><button id="logout">Sign out</button></div></div><div id="syncComparison" class="card hidden" aria-live="polite"></div><div class="card"><label>House</label><select id="house"></select><div class="row"><div><div class="muted">Total devices</div><div class="total" id="total">0</div></div><div id="houseprogress" class="muted"></div></div><div class="progress"><div id="housebar"></div></div></div><div class="card"><div class="eb-add-row"><label for="floor">Floor / area</label><button id="addFloor" type="button" class="eb-add-area">+ Add floor / exterior area</button></div><select id="floor"></select><div class="row"><label for="room">Room / location</label><span id="floorprogress" class="muted"></span></div><select id="room"></select><button id="addRoom" type="button" class="eb-add-area">+ Add room / outside location</button><div class="progress"><div id="floorbar"></div></div></div><details class="card" id="planSection"><summary style="font-weight:700">Floor plan reference (optional)</summary><div class="muted" style="margin:10px 0">Reference drawing only. Select rooms from the coloured headers below.</div><div id="floorPlan" class="empty"><img id="floorImage" alt="Floor plan reference" hidden><svg id="roomOutlines" viewBox="0 0 1 1" preserveAspectRatio="none"></svg><div id="floorPins"></div><span id="missingPlan">No reference drawing available</span></div><span id="planState" class="muted" hidden></span><div id="roomChips" hidden></div><p id="planInstructions" hidden></p><div id="planAction" hidden><button id="placeMarker"></button><button id="traceRoom"></button><button id="finishTrace"></button><button id="undoTrace"></button><button id="cancelMarker"></button></div><label id="planUploader" hidden><input type="file" id="uploadPlan" accept="image/jpeg,image/png,image/webp"></label><p id="unmappedNotice" hidden></p><p id="uploadState" hidden></p></details><div id="roomAccordion" aria-label="Rooms on selected floor"></div><div id="roomSticky" class="roomSticky"><div class="roomStickyMeta"><div id="stickyLocation" class="muted"></div><strong id="stickyRoom">Room</strong><span id="stickyCount" class="muted">0 devices</span></div><button id="done" class="roomDone">Mark room complete</button></div><div class="card"><div class="row"><h3 style="margin:0">Box and device counts</h3><strong id="roomtotal">0 devices</strong></div><div id="counters"></div></div><p class="notice">Test version: room lists and cloud counts are available. The original floor-plan images are not included in this secure test yet. Do not use this to replace your existing field records until the iPhone tests pass.</p></section></main><script>
 /* Three-way House Count merge. Pure functions; no browser or network dependencies. */
 function eq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function copy(v){return v===undefined?undefined:JSON.parse(JSON.stringify(v))}
@@ -254,6 +254,7 @@ function compareLegacyHouse(phone,cloud){
 }
 
 const SUPABASE_URL='https://mwudepnntyjiuprtwols.supabase.co';
+const MAGIC_REDIRECT_URL='https://shaunayers7.github.io/Schematic-Tool.3.0/house-count-test/index.html';
 const KEY='sb_publishable_yu0B0pP2UQNplkrClxDRnQ_X3bEjLei';
 const $=x=>document.getElementById(x);
 const TYPES=[['1 Gang',1],['2 Gang',2],['3 Gang',3],['4 Gang',4],['Octagon',1],['4 Square',1],['4-11/16',2],['4" Pot Light / Ring',1],['6" Pot Light / Ring',1],['Weatherproof',1],['TV Box',2],['Stove',2],['Dryer',2],['Pot Light / Ring',1],['1 Gang Vapour Box',1],['2 Gang Vapour Box',2],['3 Gang Vapour Box',3],['Vapour Octagon',1],['4-11/16 Vapour Box',2],['Pan Box (Shallow)',1],['4-1/4" Round Work Box',1],['1110 Surface Utility Box',1],['Dual Voltage Box',2],['Recessed 1 Gang Box',1],['Range / Dryer Vapour Box',2],['1 Gang Metal Box',1],['2 Gang Metal Box',2],['3 Gang Metal Box',3]];
@@ -480,6 +481,44 @@ function count(r){
 }
 function option(sel,t,v){const o=document.createElement('option');o.textContent=t;o.value=v;sel.append(o)}
 async function api(path,options){let r=await fetch(SUPABASE_URL+path,{...options,headers:{...headers(),...(options?.headers||{})}});if(r.status===401&&auth?.refresh_token){const ref=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:auth.refresh_token})});if(ref.ok){auth=await ref.json();cacheWrite('auth',auth);r=await fetch(SUPABASE_URL+path,{...options,headers:{...headers(),...(options?.headers||{})}})}}return r}
+// Existing-authorized users only; GoTrue creates no signup from this button.
+async function emailMagicLink(){
+ const email=$('email').value.trim();
+ if(!email||!$('email').validity.valid){$('loginmsg').textContent='Enter your authorized email address first.';return}
+ const button=$('magic');button.disabled=true;
+ $('loginmsg').textContent='Sending your sign-in email...';
+ try{
+  const r=await fetch(SUPABASE_URL+'/auth/v1/otp?redirect_to='+encodeURIComponent(MAGIC_REDIRECT_URL),{
+   method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},
+   body:JSON.stringify({email,create_user:false})
+  });
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw Error(data.msg||data.message||data.error_description||'Could not send sign-in link.');
+  $('loginmsg').textContent='Check your email for a one-tap sign-in link. Open it on this phone.';
+ }catch(e){$('loginmsg').textContent=e.message}
+ finally{button.disabled=false}
+}
+// GoTrue redirects approved magic links with short-lived tokens in the URL fragment.
+// Erase the fragment from browser history before doing any network call or UI render.
+function takeMagicLinkSession(){
+ if(!location.hash.startsWith('#'))return null;
+ const p=new URLSearchParams(location.hash.slice(1));
+ if(!p.has('access_token')&&!p.has('error'))return null;
+ history.replaceState(null,'',location.pathname+location.search);
+ if(p.has('error'))throw Error('Email sign-in link expired or was invalid. Request a new one.');
+ if(!['magiclink','signup','invite'].includes(p.get('type'))||!p.get('access_token')||!p.get('refresh_token'))
+  throw Error('Invalid email sign-in link. Request a new one.');
+ return {access_token:p.get('access_token'),refresh_token:p.get('refresh_token')};
+}
+async function loginWithMagicLink(session){
+ const r=await fetch(SUPABASE_URL+'/auth/v1/user',{
+  headers:{'apikey':KEY,'Authorization':'Bearer '+session.access_token}
+ });
+ if(!r.ok)throw Error('Email sign-in link expired. Request a new one.');
+ auth=session;
+ try{await load();cacheWrite('auth',auth)}
+ catch(e){auth=null;cacheRemove('auth');throw e}
+}
 async function login(){const email=$('email').value.trim(),password=$('password').value;$('loginmsg').textContent='Signing in...';try{const r=await fetch(SUPABASE_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});const a=await r.json();if(!r.ok)throw Error(a.error_description||a.msg||a.message||'Sign in failed');auth=a;cacheWrite('auth',auth);await load()}catch(e){auth=null;cacheRemove('auth');showLogin(e.message)}}
 async function load(){
  if(!navigator.onLine){if(openCachedHouses())return;throw Error('First login needs internet. Open this once online to enable offline use.')}
@@ -1177,7 +1216,7 @@ document.addEventListener('touchmove',e=>{
  if(e.touches.length>1&&e.cancelable)e.preventDefault();
 },{passive:false});
 document.addEventListener('dblclick',e=>{if(e.target.closest('.counter button'))e.preventDefault()},{passive:false});$('addFloor').onclick=addFloorArea;$('addRoom').onclick=addRoomArea;
-$('syncNow').onclick=()=>refreshSync(false);$('compareNow').onclick=compareWithCloud;$('signin').onclick=login;$('password').onkeydown=e=>{if(e.key==='Enter')login()};$('logout').onclick=async()=>{for(const h of [...cloudPending.values()])await flushSave(h);if(cloudPending.size){alert('Counts are saved on this phone but not synced. Sign out only after they sync.');return}auth=null;cacheRemove('auth');sessionStorage.removeItem('eb_test_auth');showLogin('Signed out')};$('house').onchange=e=>{hi=Number(e.target.value);fi=ri=0;rememberSelection();expandedRooms.clear();render()};$('floor').onchange=e=>{fi=Number(e.target.value);ri=0;rememberSelection();expandedRooms.clear();render()};$('room').onchange=e=>{ri=Number(e.target.value);rememberSelection();expandedRooms.add(ri);render()};$('done').onclick=()=>{nowRoom().done=!nowRoom().done;refreshNumbers();queueSave(current());drawPlan()};
+$('syncNow').onclick=()=>refreshSync(false);$('compareNow').onclick=compareWithCloud;$('signin').onclick=login;$('magic').onclick=emailMagicLink;$('password').onkeydown=e=>{if(e.key==='Enter')login()};$('logout').onclick=async()=>{for(const h of [...cloudPending.values()])await flushSave(h);if(cloudPending.size){alert('Counts are saved on this phone but not synced. Sign out only after they sync.');return}auth=null;cacheRemove('auth');sessionStorage.removeItem('eb_test_auth');showLogin('Signed out')};$('house').onchange=e=>{hi=Number(e.target.value);fi=ri=0;rememberSelection();expandedRooms.clear();render()};$('floor').onchange=e=>{fi=Number(e.target.value);ri=0;rememberSelection();expandedRooms.clear();render()};$('room').onchange=e=>{ri=Number(e.target.value);rememberSelection();expandedRooms.add(ri);render()};$('done').onclick=()=>{nowRoom().done=!nowRoom().done;refreshNumbers();queueSave(current());drawPlan()};
 window.addEventListener('online',()=>{message('Online · reconnecting');autoRefresh('reconnected')});
 window.addEventListener('offline',()=>message('Offline · counts saved on phone'));
 window.addEventListener('pagehide',()=>{for(const h of cloudPending.values())persistLocalPending(h)});
@@ -1186,9 +1225,19 @@ window.addEventListener('pageshow',()=>autoRefresh('page reopened'));
 window.addEventListener('focus',()=>autoRefresh('focused'));
 setInterval(()=>{if(!document.hidden)autoRefresh('periodic')},20000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
-(async()=>{try{
- auth=cacheRead('auth')||JSON.parse(sessionStorage.getItem('eb_test_auth')||'null');
- if(auth)await load();
- else showLogin('Sign in online once to enable offline reopening on this device');
-}catch(e){if(e.authDenied){auth=null;cacheRemove('auth');showLogin(e.message)}else if(!openCachedHouses())showLogin(e.message)}})();
+(async()=>{
+ // A magic-link arrival takes precedence over any previous local login. On failure,
+ // never show cached data belonging to a different signed-in account.
+ let incoming=location.hash.startsWith('#')&&(location.hash.includes('access_token=')||location.hash.includes('error='));
+ try{
+  const session=takeMagicLinkSession();incoming=!!session||incoming;
+  if(session){await loginWithMagicLink(session);return}
+  auth=cacheRead('auth')||JSON.parse(sessionStorage.getItem('eb_test_auth')||'null');
+  if(auth)await load();
+  else showLogin('Sign in online once to enable offline reopening on this device');
+ }catch(e){
+  if(incoming||e.authDenied){auth=null;cacheRemove('auth');showLogin(e.message)}
+  else if(!openCachedHouses())showLogin(e.message)
+ }
+})();
 </script></body></html>
