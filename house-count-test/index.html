@@ -60,6 +60,24 @@ button,summary,.counter,.eb-room-header,.eb-custom-section{touch-action:manipula
 .eb-special-types{border:1px solid #d0e3d8;border-radius:9px;padding:8px 10px;margin:12px 0;background:#f6faf7}
 .eb-special-types summary{font-size:14px;font-weight:700;cursor:pointer;color:#275843;padding:6px 0;touch-action:manipulation}
 .eb-special-types .counter{padding:9px 0}
+/* Box families: compact by default; material is a clear blue or grey dot. */
+.eb-box-group{border:1px solid #ccd5dd;border-radius:10px;margin:9px 0;background:#fff;overflow:hidden}
+.eb-box-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:14px 12px;touch-action:manipulation;min-height:44px}
+.eb-box-heading::-webkit-details-marker{display:none}
+.eb-box-heading:after{content:'⌄';color:#577084}
+.eb-box-group[open]>.eb-box-heading:after{content:'⌃'}
+.eb-box-heading strong{font-size:16px}
+.eb-box-subtotal{margin-left:auto;font-size:13px;color:#587083;white-space:nowrap}
+.eb-box-variants{border-top:1px solid #e5e9ec;padding:2px 8px}
+.eb-box-variants .counter{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 3px}
+.eb-variant-name{min-width:0;display:flex;flex-direction:column;gap:3px;font-size:14px}
+.eb-variant-name small{font-size:11px;color:#69798a;margin-left:16px}
+.eb-material-label{display:inline-flex;align-items:center;gap:7px}
+.eb-material-dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0;border:1px solid #8999a4;background:#f2f3f4}
+.eb-material-dot.plastic{background:#2082cf;border-color:#1764a3}
+.eb-material-dot.metal{background:#8797a4;border-color:#697985}
+.eb-material-dot.legacy{background:#f1d68b;border-color:#ad8d38}
+.eb-material-dot.neutral{background:#bfc7ca}
 </style></head><body><header><h1>Electric Boyes · House Count</h1><small>Private field test · Authorized testers</small></header><main><section class="card" id="login"><h2>Sign in</h2><p class="muted">Use your existing Supabase password.</p><label>Email</label><input id="email" value="" autocomplete="username" type="email"><label>Password</label><input id="password" autocomplete="current-password" type="password"><button class="primary" id="signin">Sign in</button><p id="loginmsg" class="muted"></p></section><section id="app" class="hidden"><div class="row" style="margin-bottom:14px"><span id="status" role="status" aria-live="polite">Connecting...</span><div class="syncActions"><button id="syncNow" type="button" class="primary" aria-label="Refresh and sync cloud changes">↻ Refresh / Sync</button><button id="compareNow" type="button" title="Compare this phone with the cloud">Compare</button><button id="logout">Sign out</button></div></div><div id="syncComparison" class="card hidden" aria-live="polite"></div><div class="card"><label>House</label><select id="house"></select><div class="row"><div><div class="muted">Total devices</div><div class="total" id="total">0</div></div><div id="houseprogress" class="muted"></div></div><div class="progress"><div id="housebar"></div></div></div><div class="card"><div class="eb-add-row"><label for="floor">Floor / area</label><button id="addFloor" type="button" class="eb-add-area">+ Add floor / exterior area</button></div><select id="floor"></select><div class="row"><label for="room">Room / location</label><span id="floorprogress" class="muted"></span></div><select id="room"></select><button id="addRoom" type="button" class="eb-add-area">+ Add room / outside location</button><div class="progress"><div id="floorbar"></div></div></div><details class="card" id="planSection"><summary style="font-weight:700">Floor plan reference (optional)</summary><div class="muted" style="margin:10px 0">Reference drawing only. Select rooms from the coloured headers below.</div><div id="floorPlan" class="empty"><img id="floorImage" alt="Floor plan reference" hidden><svg id="roomOutlines" viewBox="0 0 1 1" preserveAspectRatio="none"></svg><div id="floorPins"></div><span id="missingPlan">No reference drawing available</span></div><span id="planState" class="muted" hidden></span><div id="roomChips" hidden></div><p id="planInstructions" hidden></p><div id="planAction" hidden><button id="placeMarker"></button><button id="traceRoom"></button><button id="finishTrace"></button><button id="undoTrace"></button><button id="cancelMarker"></button></div><label id="planUploader" hidden><input type="file" id="uploadPlan" accept="image/jpeg,image/png,image/webp"></label><p id="unmappedNotice" hidden></p><p id="uploadState" hidden></p></details><div id="roomAccordion" aria-label="Rooms on selected floor"></div><div id="roomSticky" class="roomSticky"><div class="roomStickyMeta"><div id="stickyLocation" class="muted"></div><strong id="stickyRoom">Room</strong><span id="stickyCount" class="muted">0 devices</span></div><button id="done" class="roomDone">Mark room complete</button></div><div class="card"><div class="row"><h3 style="margin:0">Box and device counts</h3><strong id="roomtotal">0 devices</strong></div><div id="counters"></div></div><p class="notice">Test version: room lists and cloud counts are available. The original floor-plan images are not included in this secure test yet. Do not use this to replace your existing field records until the iPhone tests pass.</p></section></main><script>
 /* Three-way House Count merge. Pure functions; no browser or network dependencies. */
 function eq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
@@ -212,9 +230,67 @@ function compareLegacyHouse(phone,cloud){
 const SUPABASE_URL='https://mwudepnntyjiuprtwols.supabase.co';
 const KEY='sb_publishable_yu0B0pP2UQNplkrClxDRnQ_X3bEjLei';
 const $=x=>document.getElementById(x);
-const TYPES=[['1 Gang',1],['2 Gang',2],['3 Gang',3],['4 Gang',4],['Octagon',1],['4 Square',1],['4-11/16',2],['4" Pot Light / Ring',1],['6" Pot Light / Ring',1],['Weatherproof',1],['TV Box',2],['Stove',2],['Dryer',2],['Pot Light / Ring',1],['1 Gang Vapour Box',1],['2 Gang Vapour Box',2],['3 Gang Vapour Box',3],['Vapour Octagon',1],['4-11/16 Vapour Box',2],['Pan Box (Shallow)',1],['4-1/4" Round Work Box',1],['1110 Surface Utility Box',1],['Dual Voltage Box',2],['Recessed 1 Gang Box',1],['Range / Dryer Vapour Box',2]];
+const TYPES=[['1 Gang',1],['2 Gang',2],['3 Gang',3],['4 Gang',4],['Octagon',1],['4 Square',1],['4-11/16',2],['4" Pot Light / Ring',1],['6" Pot Light / Ring',1],['Weatherproof',1],['TV Box',2],['Stove',2],['Dryer',2],['Pot Light / Ring',1],['1 Gang Vapour Box',1],['2 Gang Vapour Box',2],['3 Gang Vapour Box',3],['Vapour Octagon',1],['4-11/16 Vapour Box',2],['Pan Box (Shallow)',1],['4-1/4" Round Work Box',1],['1110 Surface Utility Box',1],['Dual Voltage Box',2],['Recessed 1 Gang Box',1],['Range / Dryer Vapour Box',2],['1 Gang Metal Box',1],['2 Gang Metal Box',2],['3 Gang Metal Box',3]];
 // Less common sourced box types stay available inside a collapsible section, while any nonzero count remains visible.
 const EXTRA_TYPES=new Set(['Pot Light / Ring','1 Gang Vapour Box','2 Gang Vapour Box','3 Gang Vapour Box','Vapour Octagon','4-11/16 Vapour Box','Pan Box (Shallow)','4-1/4" Round Work Box','1110 Surface Utility Box','Dual Voltage Box','Recessed 1 Gang Box','Range / Dryer Vapour Box']);
+// Keep original historical count keys unchanged; only the presentation is grouped.
+const BOX_GROUPS=[
+ {id:'1gang',title:'1 Gang',items:[['1 Gang Vapour Box','Blue plastic','plastic'],['1 Gang Metal Box','Grey metal','metal'],['Recessed 1 Gang Box','Recessed','metal'],['1 Gang','Previously counted / unspecified','legacy']]},
+ {id:'2gang',title:'2 Gang',items:[['2 Gang Vapour Box','Blue plastic','plastic'],['2 Gang Metal Box','Grey metal','metal'],['2 Gang','Previously counted / unspecified','legacy']]},
+ {id:'3gang',title:'3 Gang',items:[['3 Gang Vapour Box','Blue plastic','plastic'],['3 Gang Metal Box','Grey metal','metal'],['3 Gang','Previously counted / unspecified','legacy']]},
+ {id:'4gang',title:'4 Gang',items:[['4 Gang','Previously counted / unspecified','legacy']]},
+ {id:'octagon',title:'Octagon / Ceiling',items:[['Vapour Octagon','Blue plastic','plastic'],['Octagon','Standard / unspecified','legacy'],['Pan Box (Shallow)','Shallow metal pan','metal'],['4-1/4" Round Work Box','Round work box','metal']]},
+ {id:'square',title:'Square / Junction',items:[['4 Square','4" square metal','metal'],['4-11/16','4-11/16" metal','metal'],['4-11/16 Vapour Box','4-11/16" vapour','plastic'],['1110 Surface Utility Box','1110 surface metal','metal']]},
+ {id:'pot',title:'Pot Lights',items:[['4" Pot Light / Ring','4-inch pot / ring','neutral'],['6" Pot Light / Ring','6-inch pot / ring','neutral'],['Pot Light / Ring','Older unspecified pot count','legacy']]},
+ {id:'special',title:'Other Boxes',items:[['Weatherproof','Weatherproof','neutral'],['TV Box','Recessed TV','neutral'],['Stove','Stove','neutral'],['Dryer','Dryer','neutral'],['Range / Dryer Vapour Box','Range / dryer vapour','plastic'],['Dual Voltage Box','Dual voltage','neutral']]}
+];
+const GROUPED_TYPES=new Set(BOX_GROUPS.flatMap(g=>g.items.map(x=>x[0])));
+function groupCount(room,group){return group.items.reduce((sum,[type])=>sum+Number(room.counts?.[type]||0),0)}
+function materialLabel(type,label,material){
+ const span=document.createElement('span');span.className='eb-material-label';
+ const dot=document.createElement('span');dot.className='eb-material-dot '+material;dot.setAttribute('aria-hidden','true');
+ span.append(dot,document.createTextNode(label));return span;
+}
+function createGroupedCounters(container,room,index,opts={}){
+ const hidden=new Set(opts.hidden||[]),isRoom=opts.isRoom!==false;
+ for(const group of BOX_GROUPS){
+  const visible=group.items.filter(([type])=>Number(room.counts?.[type]||0)>0||!hidden.has(type));
+  if(!visible.length)continue;
+  const fold=document.createElement('details');fold.className='eb-box-group';fold.dataset.group=group.id;
+  // Existing nonzero groups start open; zero groups are compact until tapped.
+  if(groupCount(room,group)>0)fold.open=true;
+  const summary=document.createElement('summary');summary.className='eb-box-heading';
+  const title=document.createElement('strong');title.textContent=group.title;
+  const sub=document.createElement('span');sub.className='eb-box-subtotal';sub.textContent=groupCount(room,group)+' boxes';
+  summary.append(title,sub);fold.append(summary);
+  const content=document.createElement('div');content.className='eb-box-variants';
+  for(const [type,label,material] of visible){
+   const weight=TYPES.find(([name])=>name===type)?.[1]||1;
+   const n=Number(room.counts?.[type]||0);
+   const row=document.createElement('div');row.className='counter eb-variant';row.dataset.type=type;
+   const caption=document.createElement('span');caption.className='eb-variant-name';caption.append(materialLabel(type,label,material));
+   const details=document.createElement('small');details.textContent=weight+' device'+(weight===1?'':'s')+' / box';caption.append(details);
+   const buttons=document.createElement('div');buttons.className='buttons';
+   const minus=document.createElement('button');minus.type='button';minus.textContent='−';minus.setAttribute('aria-label','Remove '+label+' '+group.title);minus.disabled=room.done||n===0;
+   const qty=document.createElement('strong');qty.textContent=n;
+   const plus=document.createElement('button');plus.type='button';plus.textContent='+';plus.setAttribute('aria-label','Add '+label+' '+group.title);plus.disabled=!!room.done;
+   minus.onclick=()=>isRoom?modifyRoom(index,type,-1):modify(type,-1);
+   plus.onclick=()=>isRoom?modifyRoom(index,type,1):modify(type,1);
+   installFastTouch(minus);installFastTouch(plus);
+   buttons.append(minus,qty,plus);row.append(caption,buttons);content.append(row);
+  }
+  fold.append(content);container.append(fold);
+ }
+}
+function updateBoxGroupTotals(section,room){
+ if(!section)return;
+ section.querySelectorAll('.eb-box-group').forEach(el=>{
+  const group=BOX_GROUPS.find(g=>g.id===el.dataset.group);
+  const n=groupCount(room,group);
+  const subtotal=el.querySelector('.eb-box-subtotal');
+  if(subtotal)subtotal.textContent=n+' boxes';
+ });
+}
 const STORE_PREFIX='eb_house_count_v1_';
 function cacheRead(key){try{return JSON.parse(localStorage.getItem(STORE_PREFIX+key)||'null')}catch{return null}}
 function cacheWrite(key,value){try{localStorage.setItem(STORE_PREFIX+key,JSON.stringify(value));return true}catch{return false}}
@@ -693,30 +769,7 @@ function renderRoomAccordion(){
   if(open){
    const body=document.createElement('div');body.className='eb-room-body';
    const hidden=new Set(hiddenTypes(index));
-   const extraSection=document.createElement('details');extraSection.className='eb-special-types';
-   const extraSummary=document.createElement('summary');extraSummary.textContent='More box types / legacy pots';
-   extraSection.append(extraSummary);
-   const extraBody=document.createElement('div');extraSection.append(extraBody);
-   TYPES.forEach(([type,weight])=>{
-    const quantity=Number(room.counts?.[type]||0);
-    // Never conceal a count-bearing row, even if it was hidden before data synced.
-    if(hidden.has(type)&&quantity===0)return;
-    const row=document.createElement('div');row.className='counter';row.dataset.type=type;
-    const label=document.createElement('span');label.textContent=type+' · '+weight+' device'+(weight===1?'':'s');
-    const buttons=document.createElement('div');buttons.className='buttons';
-    const minus=document.createElement('button');minus.textContent='−';minus.type='button';
-    const qty=document.createElement('strong');qty.textContent=room.counts?.[type]||0;
-    const plus=document.createElement('button');plus.textContent='+';plus.type='button';
-    minus.disabled=room.done||!(room.counts?.[type]>0);plus.disabled=!!room.done;
-    minus.onclick=()=>modifyRoom(index,type,-1);
-    plus.onclick=()=>modifyRoom(index,type,1);
-    installFastTouch(minus);installFastTouch(plus);
-    buttons.append(minus,qty,plus);
-    row.append(label,buttons);
-    if(EXTRA_TYPES.has(type)&&quantity===0)extraBody.append(row);
-    else body.append(row);
-   });
-   if(extraBody.children.length)body.append(extraSection);
+   createGroupedCounters(body,room,index,{hidden,isRoom:true});
    const hiddenZero=TYPES.filter(([type])=>hidden.has(type)&&Number(room.counts?.[type]||0)===0);
    if(hiddenZero.length){
     const fold=document.createElement('details');fold.className='eb-hidden-types';
@@ -768,10 +821,18 @@ function modifyRoom(index,type,delta){
  room.counts[type]=next;
  const section=$('roomAccordion').querySelector('[data-room="'+index+'"]');
  const row=Array.from(section?.querySelectorAll('.counter')||[]).find(r=>r.dataset.type===type);
- if(row){row.querySelector('strong').textContent=next;row.querySelector('button').disabled=next===0}
+ if(row){row.querySelector('.buttons strong').textContent=next;row.querySelector('.buttons button').disabled=next===0}
+ // The sticky main counter panel must stay consistent without replacing DOM nodes.
+ const own=$('counters').querySelectorAll('.counter');
+ for(const el of own)if(el.dataset.type===type){
+  const n=Number(nowRoom().counts?.[type]||0);el.querySelector('.buttons strong').textContent=n;
+  el.querySelector('.buttons button').disabled=n===0;
+ }
+ updateBoxGroupTotals(section,room);
+ updateBoxGroupTotals($('counters'),nowRoom());
  refreshNumbers();queueSave(current());
 }
-function render(){if(!houses.length)return;hi=Math.min(hi,houses.length-1);$('house').replaceChildren();houses.forEach((h,i)=>option($('house'),h.name,i));$('house').value=hi;fi=Math.min(fi,floors().length-1);$('floor').replaceChildren();floors().forEach((f,i)=>option($('floor'),f.name,i));$('floor').value=fi;ri=Math.min(ri,rooms().length-1);$('room').replaceChildren();rooms().forEach((r,i)=>option($('room'),r.name,i));$('room').value=ri;const all=floors().flatMap(f=>f.rooms),complete=all.filter(r=>r.done).length,fdone=rooms().filter(r=>r.done).length,total=all.reduce((a,r)=>a+count(r),0);$('total').textContent=total;$('houseprogress').textContent=complete+'/'+all.length+' rooms';$('floorprogress').textContent=fdone+'/'+rooms().length+' done';$('housebar').style.width=(all.length?100*complete/all.length:0)+'%';$('floorbar').style.width=(rooms().length?100*fdone/rooms().length:0)+'%';$('roomtotal').textContent=count(nowRoom())+' devices';$('stickyLocation').textContent=current().name+' · '+floors()[fi].name;$('stickyRoom').textContent=nowRoom().name;$('stickyCount').textContent=count(nowRoom())+' devices';$('done').textContent=nowRoom().done?'Done ✓ · Undo':'Done with room';$('done').classList.toggle('isDone',!!nowRoom().done);$('counters').replaceChildren();for(const [type,weight] of TYPES){const d=document.createElement('div');d.className='counter';d.dataset.type=type;const lbl=document.createElement('span');lbl.textContent=type+' · '+weight+' device'+(weight===1?'':'s');const group=document.createElement('div');group.className='buttons';const minus=document.createElement('button');minus.textContent='−';const n=document.createElement('strong');n.textContent=nowRoom().counts?.[type]||0;const plus=document.createElement('button');plus.textContent='+';minus.disabled=!(nowRoom().counts?.[type]>0);plus.disabled=false;minus.onclick=()=>modify(type,-1);plus.onclick=()=>modify(type,1);installFastTouch(minus);installFastTouch(plus);group.append(minus,n,plus);d.append(lbl,group);$('counters').append(d)}$('done').disabled=false;renderRoomAccordion();drawPlan()}
+function render(){if(!houses.length)return;hi=Math.min(hi,houses.length-1);$('house').replaceChildren();houses.forEach((h,i)=>option($('house'),h.name,i));$('house').value=hi;fi=Math.min(fi,floors().length-1);$('floor').replaceChildren();floors().forEach((f,i)=>option($('floor'),f.name,i));$('floor').value=fi;ri=Math.min(ri,rooms().length-1);$('room').replaceChildren();rooms().forEach((r,i)=>option($('room'),r.name,i));$('room').value=ri;const all=floors().flatMap(f=>f.rooms),complete=all.filter(r=>r.done).length,fdone=rooms().filter(r=>r.done).length,total=all.reduce((a,r)=>a+count(r),0);$('total').textContent=total;$('houseprogress').textContent=complete+'/'+all.length+' rooms';$('floorprogress').textContent=fdone+'/'+rooms().length+' done';$('housebar').style.width=(all.length?100*complete/all.length:0)+'%';$('floorbar').style.width=(rooms().length?100*fdone/rooms().length:0)+'%';$('roomtotal').textContent=count(nowRoom())+' devices';$('stickyLocation').textContent=current().name+' · '+floors()[fi].name;$('stickyRoom').textContent=nowRoom().name;$('stickyCount').textContent=count(nowRoom())+' devices';$('done').textContent=nowRoom().done?'Done ✓ · Undo':'Done with room';$('done').classList.toggle('isDone',!!nowRoom().done);$('counters').replaceChildren();createGroupedCounters($('counters'),nowRoom(),ri,{hidden:hiddenTypes(ri),isRoom:false});$('done').disabled=false;renderRoomAccordion();drawPlan()}
 
 const cloudPending=new Map(),cloudSaving=new Set(),cloudTimers=new Map(),changeSerial=new Map();const cloudConflicts=new Set();const cloudRetryCounts=new Map();
 function refreshNumbers(){
@@ -1047,6 +1108,15 @@ function modify(t,delta){
  // Keep the buttons in the DOM; replacing them after each press drops rapid iPhone taps.
  const row=[...$('counters').children].find(x=>x.dataset.type===t);
  if(row){row.querySelector('strong').textContent=next;row.querySelector('button').disabled=(next===0)}
+ const section=$('roomAccordion').querySelector('[data-room="'+ri+'"]');
+ for(const row of [section,$('counters')])if(row){
+  row.querySelectorAll('.counter').forEach(el=>{
+   if(el.dataset.type!==t)return;
+   el.querySelector('.buttons strong').textContent=next;
+   el.querySelector('.buttons button').disabled=next===0;
+  });
+  updateBoxGroupTotals(row,nowRoom());
+ }
  refreshNumbers();queueSave(current());
 }
 
