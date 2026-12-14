@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Electric Boyes House Count · Set Password</title>
+<style>
+:root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#152033;min-height:100dvh;display:grid;place-items:center;padding:20px}
+main{width:min(100%,430px);background:white;border-radius:18px;padding:24px;box-shadow:0 9px 30px #16283f1c}
+h1{font-size:1.45rem;margin:0 0 10px}p{line-height:1.55}label{display:block;margin:14px 0 6px;font-weight:600}
+input{width:100%;min-height:48px;border:1px solid #95a6ba;border-radius:9px;font-size:16px;padding:10px}
+button{display:block;width:100%;min-height:48px;border:0;border-radius:9px;background:#146c49;color:white;font:600 16px system-ui;margin-top:18px}
+button:disabled{opacity:.5}.info{font-size:.95rem}#error{color:#a02230}a{color:#125f9d}
+</style>
+</head>
+<body>
+<main>
+<h1>House Count account setup</h1>
+<p class="info" id="status">Checking your secure setup link…</p>
+<form id="form" hidden>
+<label for="password">Choose a password</label>
+<input id="password" type="password" autocomplete="new-password" minlength="10" required>
+<label for="again">Confirm password</label>
+<input id="again" type="password" autocomplete="new-password" minlength="10" required>
+<button id="save" type="submit">Set password and open House Count</button>
+</form>
+<p id="error" role="alert"></p>
+<p class="info" id="help" hidden>The setup link is missing or expired. Ask Shaun for a new House Count password setup email.</p>
+</main>
+<script>
+'use strict';
+const API='https://mwudepnntyjiuprtwols.supabase.co';
+const KEY='sb_publishable_yu0B0pP2UQNplkrClxDRnQ_X3bEjLei';
+const params=new URLSearchParams(location.hash.replace(/^#/,''));
+const token=params.get('access_token');
+const refresh=params.get('refresh_token');
+const kind=params.get('type');
+const $=id=>document.getElementById(id);
+history.replaceState({},'',location.pathname); // Avoid retaining sensitive login tokens in address/history.
+async function check(){
+ if(!token||!refresh||kind!=='recovery'){
+  $('status').textContent='A valid password setup link is required.';
+  $('help').hidden=false;return;
+ }
+ try{
+  const r=await fetch(API+'/auth/v1/user',{headers:{'apikey':KEY,'Authorization':'Bearer '+token}});
+  if(!r.ok)throw Error('The setup link expired or was already used.');
+  $('status').textContent='Choose a password to finish setting up House Count.';
+  $('form').hidden=false;
+ }catch(e){$('status').textContent=e.message;$('help').hidden=false}
+}
+$('form').addEventListener('submit',async e=>{
+ e.preventDefault();$('error').textContent='';
+ const password=$('password').value,again=$('again').value;
+ if(password.length<10){$('error').textContent='Use at least 10 characters.';return}
+ if(password!==again){$('error').textContent='Passwords do not match.';return}
+ const button=$('save');button.disabled=true;
+ try{
+  const r=await fetch(API+'/auth/v1/user',{method:'PUT',headers:{'apikey':KEY,'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({password})});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw Error(data.msg||data.message||data.error_description||'Could not set password. Request a new link.');
+  // Same first-party origin and cache convention as the existing test application.
+  localStorage.setItem('eb_house_count_v1_auth',JSON.stringify({access_token:token,refresh_token:refresh}));
+  $('status').textContent='Password set. Opening House Count…';
+  $('form').hidden=true;
+  location.replace('./index.html');
+ }catch(e){$('error').textContent=e.message;button.disabled=false}
+});
+check();
+</script>
+</body>
+</html>
