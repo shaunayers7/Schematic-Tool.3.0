@@ -511,6 +511,8 @@ function takeMagicLinkSession(){
  return {access_token:p.get('access_token'),refresh_token:p.get('refresh_token')};
 }
 async function loginWithMagicLink(session){
+ // A first-time magic login must be verified online before ANY offline cache is opened.
+ if(!navigator.onLine)throw Error('Connect to the internet and open your sign-in link again.');
  const r=await fetch(SUPABASE_URL+'/auth/v1/user',{
   headers:{'apikey':KEY,'Authorization':'Bearer '+session.access_token}
  });
