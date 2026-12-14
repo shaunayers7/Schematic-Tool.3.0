@@ -896,13 +896,7 @@ function refreshNumbers(){
  $('done').classList.toggle('isDone',!!r.done);
  updateAccordionNumbers();
 }
-function stripRetiredCounts(h){
- // Never permit old, material-unknown entries to be saved again on an updated phone.
- for(const fl of h.data?.floors||[])for(const room of fl.rooms||[])
-  for(const type of RETIRED_TYPES)if(room.counts)delete room.counts[type];
-}
 function queueSave(h){
- stripRetiredCounts(h);
  lastCountInteractionAt=Date.now();
  changeSerial.set(h.id,(changeSerial.get(h.id)||0)+1);
  cloudRetryCounts.delete(h.id);
