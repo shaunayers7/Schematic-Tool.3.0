@@ -352,9 +352,9 @@ function renderCustomDevices(body,room,index){
   info.append(el('small','',String(item.quantity)+' × '+String(item.weight)+' = '+String(Math.round(item.quantity*item.weight*100)/100)+' devices'));
   if(item.notes)info.append(el('p','',item.notes));
   const controls=el('div','eb-custom-item-buttons');
-  const minus=el('button','','−');minus.type='button';minus.disabled=room.done||!(item.quantity>0);plus.disabled=!!room.done;
+  const minus=el('button','','−');minus.type='button';minus.disabled=room.done||!(item.quantity>0);
   const qty=el('strong','',String(item.quantity));
-  const plus=el('button','','+');plus.type='button';
+  const plus=el('button','','+');plus.type='button';plus.disabled=!!room.done;
   function delta(n){
    if(room.done)return;
    item.quantity=Math.max(0,Number(item.quantity)+n);
