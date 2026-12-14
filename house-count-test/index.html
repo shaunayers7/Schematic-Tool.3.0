@@ -1189,5 +1189,3 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{upda
  else showLogin('Sign in online once to enable offline reopening on this device');
 }catch(e){if(e.authDenied){auth=null;cacheRemove('auth');showLogin(e.message)}else if(!openCachedHouses())showLogin(e.message)}})();
 </script></body></html>
-[exit=0]
-Tip: read_file is faster for reading files (offset/length pick lines; a negative offset reads the last lines).
