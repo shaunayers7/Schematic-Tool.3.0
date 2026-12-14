@@ -447,6 +447,16 @@ function updateAccordionNumbers(){
   if(info)info.textContent=count(r)+' devices · '+(r.done?'Complete':'Not complete');
  });
 }
+function updateRowHideControl(row,index,type,quantity){
+ const actions=row.querySelector('.eb-counter-actions');if(!actions)return;
+ let hide=actions.querySelector('.eb-hide-type');
+ if(quantity!==0){hide?.remove();return}
+ if(hide)return;
+ hide=document.createElement('button');hide.type='button';hide.className='eb-hide-type';
+ hide.textContent='Hide';hide.title='Hide '+type+' while its count is zero';
+ hide.onclick=()=>hideZeroType(index,type);
+ actions.append(hide);
+}
 function modifyRoom(index,type,delta){
  const room=rooms()[index];if(room.done)return;room.counts??={};
  const before=Number(room.counts[type]||0),next=Math.max(0,before+delta);
@@ -454,7 +464,7 @@ function modifyRoom(index,type,delta){
  room.counts[type]=next;
  const section=$('roomAccordion').querySelector('[data-room="'+index+'"]');
  const row=Array.from(section?.querySelectorAll('.counter')||[]).find(r=>r.dataset.type===type);
- if(row){row.querySelector('strong').textContent=next;row.querySelector('button').disabled=next===0}
+ if(row){row.querySelector('strong').textContent=next;row.querySelector('button').disabled=next===0;updateRowHideControl(row,index,type,next)}
  refreshNumbers();queueSave(current());
 }
 function render(){if(!houses.length)return;hi=Math.min(hi,houses.length-1);$('house').replaceChildren();houses.forEach((h,i)=>option($('house'),h.name,i));$('house').value=hi;fi=Math.min(fi,floors().length-1);$('floor').replaceChildren();floors().forEach((f,i)=>option($('floor'),f.name,i));$('floor').value=fi;ri=Math.min(ri,rooms().length-1);$('room').replaceChildren();rooms().forEach((r,i)=>option($('room'),r.name,i));$('room').value=ri;const all=floors().flatMap(f=>f.rooms),complete=all.filter(r=>r.done).length,fdone=rooms().filter(r=>r.done).length,total=all.reduce((a,r)=>a+count(r),0);$('total').textContent=total;$('houseprogress').textContent=complete+'/'+all.length+' rooms';$('floorprogress').textContent=fdone+'/'+rooms().length+' done';$('housebar').style.width=(all.length?100*complete/all.length:0)+'%';$('floorbar').style.width=(rooms().length?100*fdone/rooms().length:0)+'%';$('roomtotal').textContent=count(nowRoom())+' devices';$('stickyLocation').textContent=current().name+' · '+floors()[fi].name;$('stickyRoom').textContent=nowRoom().name;$('stickyCount').textContent=count(nowRoom())+' devices';$('done').textContent=nowRoom().done?'Done ✓ · Undo':'Done with room';$('done').classList.toggle('isDone',!!nowRoom().done);$('counters').replaceChildren();for(const [type,weight] of TYPES){const d=document.createElement('div');d.className='counter';d.dataset.type=type;const lbl=document.createElement('span');lbl.textContent=type+' · '+weight+' device'+(weight===1?'':'s');const group=document.createElement('div');group.className='buttons';const minus=document.createElement('button');minus.textContent='−';const n=document.createElement('strong');n.textContent=nowRoom().counts?.[type]||0;const plus=document.createElement('button');plus.textContent='+';minus.disabled=!(nowRoom().counts?.[type]>0);plus.disabled=false;minus.onclick=()=>modify(type,-1);plus.onclick=()=>modify(type,1);installFastTouch(minus);installFastTouch(plus);group.append(minus,n,plus);d.append(lbl,group);$('counters').append(d)}$('done').disabled=false;renderRoomAccordion();drawPlan()}
