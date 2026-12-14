@@ -52,11 +52,89 @@ button,summary,.counter,.eb-room-header,.eb-custom-section{touch-action:manipula
 #app>.row:first-child #status{display:block;width:100%;min-height:32px;line-height:16px}
 #app>.row:first-child .syncActions{justify-content:flex-start}
 #roomAccordion .eb-custom-item.eb-custom-new{border-left:3px solid #24824f;padding-left:8px;background:#f0faef;border-radius:5px}
-</style></head><body><header><h1>Electric Boyes · House Count</h1><small>Private field test · Authorized testers</small></header><main><section class="card" id="login"><h2>Sign in</h2><p class="muted">Use your existing Supabase password.</p><label>Email</label><input id="email" value="" autocomplete="username" type="email"><label>Password</label><input id="password" autocomplete="current-password" type="password"><button class="primary" id="signin">Sign in</button><p id="loginmsg" class="muted"></p></section><section id="app" class="hidden"><div class="row" style="margin-bottom:14px"><span id="status" role="status" aria-live="polite">Connecting...</span><div class="syncActions"><button id="syncNow" type="button" class="primary" aria-label="Refresh and sync cloud changes">↻ Refresh / Sync</button><button id="compareNow" type="button" title="Compare this phone with the cloud">Compare</button><button id="logout">Sign out</button></div></div><div id="syncComparison" class="card hidden" aria-live="polite"></div><div class="card"><label>House</label><select id="house"></select><div class="row"><div><div class="muted">Total devices</div><div class="total" id="total">0</div></div><div id="houseprogress" class="muted"></div></div><div class="progress"><div id="housebar"></div></div></div><div class="card"><label>Floor</label><select id="floor"></select><div class="row"><label>Room</label><span id="floorprogress" class="muted"></span></div><select id="room"></select><div class="progress"><div id="floorbar"></div></div></div><details class="card" id="planSection"><summary style="font-weight:700">Floor plan reference (optional)</summary><div class="muted" style="margin:10px 0">Reference drawing only. Select rooms from the coloured headers below.</div><div id="floorPlan" class="empty"><img id="floorImage" alt="Floor plan reference" hidden><svg id="roomOutlines" viewBox="0 0 1 1" preserveAspectRatio="none"></svg><div id="floorPins"></div><span id="missingPlan">No reference drawing available</span></div><span id="planState" class="muted" hidden></span><div id="roomChips" hidden></div><p id="planInstructions" hidden></p><div id="planAction" hidden><button id="placeMarker"></button><button id="traceRoom"></button><button id="finishTrace"></button><button id="undoTrace"></button><button id="cancelMarker"></button></div><label id="planUploader" hidden><input type="file" id="uploadPlan" accept="image/jpeg,image/png,image/webp"></label><p id="unmappedNotice" hidden></p><p id="uploadState" hidden></p></details><div id="roomAccordion" aria-label="Rooms on selected floor"></div><div id="roomSticky" class="roomSticky"><div class="roomStickyMeta"><div id="stickyLocation" class="muted"></div><strong id="stickyRoom">Room</strong><span id="stickyCount" class="muted">0 devices</span></div><button id="done" class="roomDone">Mark room complete</button></div><div class="card"><div class="row"><h3 style="margin:0">Box and device counts</h3><strong id="roomtotal">0 devices</strong></div><div id="counters"></div></div><p class="notice">Test version: room lists and cloud counts are available. The original floor-plan images are not included in this secure test yet. Do not use this to replace your existing field records until the iPhone tests pass.</p></section></main><script>
+/* Area management and optional sourced specialty boxes */
+.eb-add-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.eb-add-row label{margin-bottom:6px}
+.eb-add-area{font-size:13px;padding:9px 11px;margin:2px 0 12px;background:#e8f3ed;color:#1f6247;border:1px solid #a8d5bd}
+#addRoom{display:block;width:100%;margin-top:-6px;margin-bottom:12px}
+.eb-special-types{border:1px solid #d0e3d8;border-radius:9px;padding:8px 10px;margin:12px 0;background:#f6faf7}
+.eb-special-types summary{font-size:14px;font-weight:700;cursor:pointer;color:#275843;padding:6px 0;touch-action:manipulation}
+.eb-special-types .counter{padding:9px 0}
+</style></head><body><header><h1>Electric Boyes · House Count</h1><small>Private field test · Authorized testers</small></header><main><section class="card" id="login"><h2>Sign in</h2><p class="muted">Use your existing Supabase password.</p><label>Email</label><input id="email" value="" autocomplete="username" type="email"><label>Password</label><input id="password" autocomplete="current-password" type="password"><button class="primary" id="signin">Sign in</button><p id="loginmsg" class="muted"></p></section><section id="app" class="hidden"><div class="row" style="margin-bottom:14px"><span id="status" role="status" aria-live="polite">Connecting...</span><div class="syncActions"><button id="syncNow" type="button" class="primary" aria-label="Refresh and sync cloud changes">↻ Refresh / Sync</button><button id="compareNow" type="button" title="Compare this phone with the cloud">Compare</button><button id="logout">Sign out</button></div></div><div id="syncComparison" class="card hidden" aria-live="polite"></div><div class="card"><label>House</label><select id="house"></select><div class="row"><div><div class="muted">Total devices</div><div class="total" id="total">0</div></div><div id="houseprogress" class="muted"></div></div><div class="progress"><div id="housebar"></div></div></div><div class="card"><div class="eb-add-row"><label for="floor">Floor / area</label><button id="addFloor" type="button" class="eb-add-area">+ Add floor / exterior area</button></div><select id="floor"></select><div class="row"><label for="room">Room / location</label><span id="floorprogress" class="muted"></span></div><select id="room"></select><button id="addRoom" type="button" class="eb-add-area">+ Add room / outside location</button><div class="progress"><div id="floorbar"></div></div></div><details class="card" id="planSection"><summary style="font-weight:700">Floor plan reference (optional)</summary><div class="muted" style="margin:10px 0">Reference drawing only. Select rooms from the coloured headers below.</div><div id="floorPlan" class="empty"><img id="floorImage" alt="Floor plan reference" hidden><svg id="roomOutlines" viewBox="0 0 1 1" preserveAspectRatio="none"></svg><div id="floorPins"></div><span id="missingPlan">No reference drawing available</span></div><span id="planState" class="muted" hidden></span><div id="roomChips" hidden></div><p id="planInstructions" hidden></p><div id="planAction" hidden><button id="placeMarker"></button><button id="traceRoom"></button><button id="finishTrace"></button><button id="undoTrace"></button><button id="cancelMarker"></button></div><label id="planUploader" hidden><input type="file" id="uploadPlan" accept="image/jpeg,image/png,image/webp"></label><p id="unmappedNotice" hidden></p><p id="uploadState" hidden></p></details><div id="roomAccordion" aria-label="Rooms on selected floor"></div><div id="roomSticky" class="roomSticky"><div class="roomStickyMeta"><div id="stickyLocation" class="muted"></div><strong id="stickyRoom">Room</strong><span id="stickyCount" class="muted">0 devices</span></div><button id="done" class="roomDone">Mark room complete</button></div><div class="card"><div class="row"><h3 style="margin:0">Box and device counts</h3><strong id="roomtotal">0 devices</strong></div><div id="counters"></div></div><p class="notice">Test version: room lists and cloud counts are available. The original floor-plan images are not included in this secure test yet. Do not use this to replace your existing field records until the iPhone tests pass.</p></section></main><script>
 /* Three-way House Count merge. Pure functions; no browser or network dependencies. */
 function eq(a,b){return JSON.stringify(a)===JSON.stringify(b)}
 function copy(v){return v===undefined?undefined:JSON.parse(JSON.stringify(v))}
+// Align append-only floors/rooms before field-wise three-way merges.
+function alignAddedAreas(base,local,remote){
+ const b=copy(base),l=copy(local),r=copy(remote);
+ const problem=(label)=>({conflicts:[{path:'structure',label,base:null,local:null,remote:null}]});
+ const key=name=>String(name||'').trim().toLowerCase();
+ function checkedPrefix(reference,other,label){
+  if(other.length<reference.length)return label+' was removed';
+  for(let i=0;i<reference.length;i++)if(reference[i].name!==other[i].name)return label+' was reordered or renamed';
+  return '';
+ }
+ function unionAddedNames(reference,a,c,label){
+  const existing=new Set(reference.map(x=>key(x.name)));
+  const seen=new Set();
+  for(const list of [a,c]){
+   for(const item of list.slice(reference.length)){
+    const name=key(item.name);
+    if(!name||existing.has(name)||seen.has(name))return {error:label+' added twice or with duplicate name'};
+    seen.add(name);
+   }
+  }
+  return {names:[...c.slice(reference.length).map(x=>x.name),...a.slice(reference.length).map(x=>x.name)]};
+ }
+ const orig=b.floors||[],lf=l.floors||[],rf=r.floors||[];
+ let reason=checkedPrefix(orig,lf,'Floor list')||checkedPrefix(orig,rf,'Floor list');
+ if(reason)return problem(reason);
+ const floorUnion=unionAddedNames(orig,lf,rf,'Floor');
+ if(floorUnion.error)return problem(floorUnion.error);
+ const originalLength=orig.length;
+ const names=[...orig.map(x=>x.name),...floorUnion.names];
+ const outB=[],outL=[],outR=[];
+ for(let fi=0;fi<names.length;fi++){
+  const name=names[fi];
+  const bb=fi<originalLength?orig[fi]:null;
+  const ll=lf.find((f,i)=>i>=originalLength&&f.name===name)||(fi<originalLength?lf[fi]:null);
+  const rr=rf.find((f,i)=>i>=originalLength&&f.name===name)||(fi<originalLength?rf[fi]:null);
+  const sample=bb||rr||ll;
+  const emptyFloor=()=>({...copy(sample),rooms:[]});
+  const bfloor=bb?copy(bb):emptyFloor(), lfloor=ll?copy(ll):emptyFloor(),rfloor=rr?copy(rr):emptyFloor();
+  const oldRooms=bb?.rooms||[],lrooms=ll?.rooms||[],rrooms=rr?.rooms||[];
+  reason=checkedPrefix(oldRooms,lrooms,'Rooms of '+name)||checkedPrefix(oldRooms,rrooms,'Rooms of '+name);
+  if(reason)return problem(reason);
+  const roomUnion=unionAddedNames(oldRooms,lrooms,rrooms,'Room in '+name);
+  if(roomUnion.error)return problem(roomUnion.error);
+  const allNames=[...oldRooms.map(x=>x.name),...roomUnion.names],n=oldRooms.length;
+  const br=[],lr=[],rrr=[];
+  for(let ri=0;ri<allNames.length;ri++){
+   const rn=allNames[ri],old=ri<n?oldRooms[ri]:null;
+   const lc=lrooms.find((x,i)=>i>=n&&x.name===rn)||(ri<n?lrooms[ri]:null);
+   const rc=rrooms.find((x,i)=>i>=n&&x.name===rn)||(ri<n?rrooms[ri]:null);
+   const template=old||rc||lc;
+   const phantom=()=>{
+    const row=copy(template);
+    row.counts={};row.customDevices=[];row.done=false;
+    return row;
+   };
+   br.push(old?copy(old):phantom());
+   lr.push(lc?copy(lc):phantom());
+   rrr.push(rc?copy(rc):phantom());
+  }
+  bfloor.rooms=br;lfloor.rooms=lr;rfloor.rooms=rrr;
+  outB.push(bfloor);outL.push(lfloor);outR.push(rfloor);
+ }
+ b.floors=outB;l.floors=outL;r.floors=outR;
+ return {base:b,local:l,remote:r};
+}
 function mergeHouse(base,local,remote){
+ const aligned=alignAddedAreas(base,local,remote);
+ if(aligned.conflicts)return {merged:copy(local),conflicts:aligned.conflicts};
+ return mergeHouseSameStructure(aligned.base,aligned.local,aligned.remote);
+}
+function mergeHouseSameStructure(base,local,remote){
  const merged=copy(remote),conflicts=[];
  const bf=base?.floors||[],lf=local?.floors||[],rf=remote?.floors||[];
  if(bf.length!==lf.length||bf.length!==rf.length)return {merged:copy(local),conflicts:[{path:'structure',label:'Floor list changed',base:null,local:null,remote:null}]};
@@ -134,7 +212,9 @@ function compareLegacyHouse(phone,cloud){
 const SUPABASE_URL='https://mwudepnntyjiuprtwols.supabase.co';
 const KEY='sb_publishable_yu0B0pP2UQNplkrClxDRnQ_X3bEjLei';
 const $=x=>document.getElementById(x);
-const TYPES=[['1 Gang',1],['2 Gang',2],['3 Gang',3],['4 Gang',4],['Octagon',1],['4 Square',1],['4-11/16',2],['Pot Light / Ring',1],['Weatherproof',1],['TV Box',2],['Stove',2],['Dryer',2]];
+const TYPES=[['1 Gang',1],['2 Gang',2],['3 Gang',3],['4 Gang',4],['Octagon',1],['4 Square',1],['4-11/16',2],['4" Pot Light / Ring',1],['6" Pot Light / Ring',1],['Weatherproof',1],['TV Box',2],['Stove',2],['Dryer',2],['Pot Light / Ring',1],['1 Gang Vapour Box',1],['2 Gang Vapour Box',2],['3 Gang Vapour Box',3],['Vapour Octagon',1],['4-11/16 Vapour Box',2],['Pan Box (Shallow)',1],['4-1/4" Round Work Box',1],['1110 Surface Utility Box',1],['Dual Voltage Box',2],['Recessed 1 Gang Box',1],['Range / Dryer Vapour Box',2]];
+// Less common sourced box types stay available inside a collapsible section, while any nonzero count remains visible.
+const EXTRA_TYPES=new Set(['Pot Light / Ring','1 Gang Vapour Box','2 Gang Vapour Box','3 Gang Vapour Box','Vapour Octagon','4-11/16 Vapour Box','Pan Box (Shallow)','4-1/4" Round Work Box','1110 Surface Utility Box','Dual Voltage Box','Recessed 1 Gang Box','Range / Dryer Vapour Box']);
 const STORE_PREFIX='eb_house_count_v1_';
 function cacheRead(key){try{return JSON.parse(localStorage.getItem(STORE_PREFIX+key)||'null')}catch{return null}}
 function cacheWrite(key,value){try{localStorage.setItem(STORE_PREFIX+key,JSON.stringify(value));return true}catch{return false}}
@@ -199,22 +279,33 @@ function reconcileStaleHouse(h,remote){
  }
  // Preserve uncommon room/floor metadata changes: mergeHouse handles counters, custom items and completion.
  // A local-only layout/plan change must not silently disappear when integrating newer cloud data.
- const scrub=(data)=>({floors:(data?.floors||[]).map(f=>({
-  ...Object.fromEntries(Object.entries(f).filter(([k])=>k!=='rooms')),
-  rooms:(f.rooms||[]).map(r=>Object.fromEntries(Object.entries(r).filter(([k])=>!['counts','done','customDevices'].includes(k))))
- }))});
- if(JSON.stringify(scrub(base))!==JSON.stringify(scrub(h.data))){
+ const floorMeta=f=>Object.fromEntries(Object.entries(f).filter(([k])=>k!=='rooms'));
+ const roomMeta=r=>Object.fromEntries(Object.entries(r).filter(([k])=>!['counts','done','customDevices'].includes(k)));
+ const changedExistingMeta=(base.floors||[]).some((bf,i)=>{
+  const lf=h.data.floors?.[i];
+  return !lf||JSON.stringify(floorMeta(bf))!==JSON.stringify(floorMeta(lf))||
+   (bf.rooms||[]).some((br,j)=>!lf.rooms?.[j]||JSON.stringify(roomMeta(br))!==JSON.stringify(roomMeta(lf.rooms[j])));
+ });
+ if(changedExistingMeta){
   markMergeConflict(h,remote,'Room or floor details changed locally. Review before merging.');
   return false;
  }
+ const selectedName=current()?.id===h.id ? {floor:floors()[fi]?.name,room:rooms()[ri]?.name}:null;
  h.data=result.merged;h.revision=remote.revision;
+ if(selectedName){
+  const newFloor=h.data.floors.findIndex(x=>x.name===selectedName.floor);
+  if(newFloor>=0)fi=newFloor;
+  const newRoom=h.data.floors[fi]?.rooms.findIndex(x=>x.name===selectedName.room)??-1;
+  if(newRoom>=0)ri=newRoom;
+  rememberSelection();
+ }
  confirmedBase(h,remote.data);storeHouse(h);persistLocalPending(h);
  cloudConflicts.delete(h.id);return true;
 }
 
 function rememberSelection(){
  if(!houses.length)return;
- cacheWrite('last_selection',{houseId:current().id,floor:fi,room:ri});
+ cacheWrite('last_selection',{houseId:current().id,floor:fi,room:ri,floorName:floors()[fi]?.name,roomName:rooms()[ri]?.name});
 }
 function restoreSelection(){
  if(!houses.length)return;
@@ -224,7 +315,9 @@ function restoreSelection(){
  if(index<0)return;
  hi=index;
  fi=Math.max(0,Math.min(Number(saved.floor)||0,floors().length-1));
+ if(saved.floorName){const at=floors().findIndex(f=>f.name===saved.floorName);if(at>=0)fi=at}
  ri=Math.max(0,Math.min(Number(saved.room)||0,rooms().length-1));
+ if(saved.roomName){const at=rooms().findIndex(r=>r.name===saved.roomName);if(at>=0)ri=at}
 }
 
 function headers(){return {'apikey':KEY,'Authorization':'Bearer '+auth.access_token,'Content-Type':'application/json'}}
@@ -234,6 +327,40 @@ function current(){return houses[hi]}
 function floors(){return current().data.floors}
 function rooms(){return floors()[fi].rooms}
 function nowRoom(){return rooms()[ri]}
+function newEmptyRoom(name){return {name,counts:{},customDevices:[],done:false}}
+function validateAreaName(value,items,kind){
+ const name=String(value||'').trim().replace(/\s+/g,' ');
+ if(!name)return {error:'Enter a '+kind+' name.'};
+ if(name.length>75)return {error:'Keep the '+kind+' name under 76 characters.'};
+ if(/[<>]/.test(name))return {error:'Do not use < or > in names.'};
+ if(items.some(x=>x.name.trim().toLowerCase()===name.toLowerCase()))
+   return {error:'That '+kind+' name already exists.'};
+ return {name};
+}
+function addFloorArea(){
+ const raw=prompt('New floor or outside area (e.g. Exterior / Yard):');
+ if(raw===null)return false;
+ const valid=validateAreaName(raw,floors(),'floor / area');
+ if(!valid.name){alert(valid.error);return false}
+ const h=current();
+ h.data.floors.push({name:valid.name,rooms:[newEmptyRoom('General')]});
+ fi=h.data.floors.length-1;ri=0;expandedRooms.clear();expandedRooms.add(0);
+ rememberSelection();queueSave(h);render();
+ message('Added '+valid.name+' · saved on phone; cloud syncing');
+ return true;
+}
+function addRoomArea(){
+ const raw=prompt('New room or outside location (e.g. Front Yard, Deck, Garage Exterior):');
+ if(raw===null)return false;
+ const valid=validateAreaName(raw,rooms(),'room / location');
+ if(!valid.name){alert(valid.error);return false}
+ const h=current();
+ rooms().push(newEmptyRoom(valid.name));
+ ri=rooms().length-1;expandedRooms.clear();expandedRooms.add(ri);
+ rememberSelection();queueSave(h);render();
+ message('Added '+valid.name+' · saved on phone; cloud syncing');
+ return true;
+}
 function count(r){
  const standard=TYPES.reduce((n,[t,w])=>n+(Number(r.counts?.[t]||0)*w),0);
  const custom=(Array.isArray(r.customDevices)?r.customDevices:[]).reduce((n,d)=>n+Number(d.quantity||0)*Number(d.weight||0),0);
@@ -566,6 +693,10 @@ function renderRoomAccordion(){
   if(open){
    const body=document.createElement('div');body.className='eb-room-body';
    const hidden=new Set(hiddenTypes(index));
+   const extraSection=document.createElement('details');extraSection.className='eb-special-types';
+   const extraSummary=document.createElement('summary');extraSummary.textContent='More box types / legacy pots';
+   extraSection.append(extraSummary);
+   const extraBody=document.createElement('div');extraSection.append(extraBody);
    TYPES.forEach(([type,weight])=>{
     const quantity=Number(room.counts?.[type]||0);
     // Never conceal a count-bearing row, even if it was hidden before data synced.
@@ -581,8 +712,11 @@ function renderRoomAccordion(){
     plus.onclick=()=>modifyRoom(index,type,1);
     installFastTouch(minus);installFastTouch(plus);
     buttons.append(minus,qty,plus);
-    row.append(label,buttons);body.append(row);
+    row.append(label,buttons);
+    if(EXTRA_TYPES.has(type)&&quantity===0)extraBody.append(row);
+    else body.append(row);
    });
+   if(extraBody.children.length)body.append(extraSection);
    const hiddenZero=TYPES.filter(([type])=>hidden.has(type)&&Number(room.counts?.[type]||0)===0);
    if(hiddenZero.length){
     const fold=document.createElement('details');fold.className='eb-hidden-types';
@@ -859,7 +993,7 @@ async function refreshSync(automatic=false){
    message('Finish adding your custom device before refreshing');
    return;
   }
-  const liveSelection={houseId:current()?.id,floor:fi,room:ri};
+  const liveSelection={houseId:current()?.id,floor:fi,room:ri,floorName:floors()[fi]?.name,roomName:rooms()[ri]?.name};
   const previous=new Map(houses.map(h=>[h.id,h]));
   const synced=[];
   houses=server.map(remote=>{
@@ -883,7 +1017,9 @@ async function refreshSync(automatic=false){
   cacheWrite('houses',houses.map(h=>({id:h.id,name:h.name,data:h.data,revision:h.revision})));
   hi=Math.max(0,houses.findIndex(h=>h.id===liveSelection.houseId));
   fi=Math.min(liveSelection.floor,Math.max(0,floors().length-1));
+  if(liveSelection.floorName){const at=floors().findIndex(f=>f.name===liveSelection.floorName);if(at>=0)fi=at}
   ri=Math.min(liveSelection.room,Math.max(0,rooms().length-1));
+  if(liveSelection.roomName){const at=rooms().findIndex(r=>r.name===liveSelection.roomName);if(at>=0)ri=at}
   rememberSelection();
   // Rebuilding every accordion every 20 seconds makes the active button and scroll jump.
   // Only rebuild when the actual visible house/floor/room data changed.
@@ -922,7 +1058,8 @@ for(const gestureType of ['gesturestart','gesturechange','gestureend']){
 document.addEventListener('touchmove',e=>{
  if(e.touches.length>1&&e.cancelable)e.preventDefault();
 },{passive:false});
-document.addEventListener('dblclick',e=>{if(e.target.closest('.counter button'))e.preventDefault()},{passive:false});$('syncNow').onclick=()=>refreshSync(false);$('compareNow').onclick=compareWithCloud;$('signin').onclick=login;$('password').onkeydown=e=>{if(e.key==='Enter')login()};$('logout').onclick=async()=>{for(const h of [...cloudPending.values()])await flushSave(h);if(cloudPending.size){alert('Counts are saved on this phone but not synced. Sign out only after they sync.');return}auth=null;cacheRemove('auth');sessionStorage.removeItem('eb_test_auth');showLogin('Signed out')};$('house').onchange=e=>{hi=Number(e.target.value);fi=ri=0;rememberSelection();expandedRooms.clear();render()};$('floor').onchange=e=>{fi=Number(e.target.value);ri=0;rememberSelection();expandedRooms.clear();render()};$('room').onchange=e=>{ri=Number(e.target.value);rememberSelection();expandedRooms.add(ri);render()};$('done').onclick=()=>{nowRoom().done=!nowRoom().done;refreshNumbers();queueSave(current());drawPlan()};
+document.addEventListener('dblclick',e=>{if(e.target.closest('.counter button'))e.preventDefault()},{passive:false});$('addFloor').onclick=addFloorArea;$('addRoom').onclick=addRoomArea;
+$('syncNow').onclick=()=>refreshSync(false);$('compareNow').onclick=compareWithCloud;$('signin').onclick=login;$('password').onkeydown=e=>{if(e.key==='Enter')login()};$('logout').onclick=async()=>{for(const h of [...cloudPending.values()])await flushSave(h);if(cloudPending.size){alert('Counts are saved on this phone but not synced. Sign out only after they sync.');return}auth=null;cacheRemove('auth');sessionStorage.removeItem('eb_test_auth');showLogin('Signed out')};$('house').onchange=e=>{hi=Number(e.target.value);fi=ri=0;rememberSelection();expandedRooms.clear();render()};$('floor').onchange=e=>{fi=Number(e.target.value);ri=0;rememberSelection();expandedRooms.clear();render()};$('room').onchange=e=>{ri=Number(e.target.value);rememberSelection();expandedRooms.add(ri);render()};$('done').onclick=()=>{nowRoom().done=!nowRoom().done;refreshNumbers();queueSave(current());drawPlan()};
 window.addEventListener('online',()=>{message('Online · reconnecting');autoRefresh('reconnected')});
 window.addEventListener('offline',()=>message('Offline · counts saved on phone'));
 window.addEventListener('pagehide',()=>{for(const h of cloudPending.values())persistLocalPending(h)});
