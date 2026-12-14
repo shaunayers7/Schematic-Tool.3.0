@@ -102,7 +102,9 @@ async function load(){
  if(!navigator.onLine){if(openCachedHouses())return;throw Error('First login needs internet. Open this once online to enable offline use.')}
  try{
   const member=await api('/rest/v1/eb_count_test_members?select=user_id&limit=1');
-  if(!member.ok||!(await member.json()).length)throw Error('Account membership could not be verified');
+  if(member.status===401||member.status===403){const e=Error('Your login is no longer authorized. Sign in again.');e.authDenied=true;throw e}
+  if(!member.ok)throw Error('Could not verify membership ('+member.status+')');
+  if(!(await member.json()).length){const e=Error('This account is not approved for House Count.');e.authDenied=true;throw e}
   const res=await api('/rest/v1/eb_count_test_houses?select=id,name,data,revision&order=name');
   if(!res.ok)throw Error('Could not load houses ('+res.status+')');
   const server=await res.json();if(!server.length)throw Error('No houses found');
@@ -125,6 +127,7 @@ async function load(){
   message(cloudConflicts.size?'Sync conflict: phone changes preserved. Do not overwrite.':cloudPending.size?'Saved on phone · syncing pending edits':'Saved to cloud ✓');
   render();for(const h of cloudPending.values())if(!cloudConflicts.has(h.id))setTimeout(()=>flushSave(h),150);
  }catch(e){
+  if(e.authDenied)throw e; // Do not bypass an explicit online membership denial using offline cache.
   if(openCachedHouses())return;
   throw e;
  }
