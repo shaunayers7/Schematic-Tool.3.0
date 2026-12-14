@@ -261,15 +261,18 @@ const TYPES=[['1 Gang',1],['2 Gang',2],['3 Gang',3],['4 Gang',4],['Octagon',1],[
 const EXTRA_TYPES=new Set(['Pot Light / Ring','1 Gang Vapour Box','2 Gang Vapour Box','3 Gang Vapour Box','Vapour Octagon','4-11/16 Vapour Box','Pan Box (Shallow)','4-1/4" Round Work Box','1110 Surface Utility Box','Dual Voltage Box','Recessed 1 Gang Box','Range / Dryer Vapour Box']);
 // Keep original historical count keys unchanged; only the presentation is grouped.
 const BOX_GROUPS=[
- {id:'1gang',title:'1 Gang',items:[['1 Gang Vapour Box','Blue plastic','plastic'],['1 Gang Metal Box','Grey metal','metal'],['Recessed 1 Gang Box','Recessed','white'],['1 Gang','Existing count','legacy']]},
- {id:'2gang',title:'2 Gang',items:[['2 Gang Vapour Box','Blue plastic','plastic'],['2 Gang Metal Box','Grey metal','metal'],['2 Gang','Existing count','legacy']]},
- {id:'3gang',title:'3 Gang',items:[['3 Gang Vapour Box','Blue plastic','plastic'],['3 Gang Metal Box','Grey metal','metal'],['3 Gang','Existing count','legacy']]},
+ {id:'1gang',title:'1 Gang',items:[['1 Gang Vapour Box','Blue plastic','plastic'],['1 Gang Metal Box','Grey metal','metal'],['Recessed 1 Gang Box','Recessed','white']]},
+ {id:'2gang',title:'2 Gang',items:[['2 Gang Vapour Box','Blue plastic','plastic'],['2 Gang Metal Box','Grey metal','metal']]},
+ {id:'3gang',title:'3 Gang',items:[['3 Gang Vapour Box','Blue plastic','plastic'],['3 Gang Metal Box','Grey metal','metal']]},
  {id:'4gang',title:'4 Gang',items:[['4 Gang','4 Gang','neutral']]},
  {id:'octagon',title:'Octagon / Ceiling',items:[['Vapour Octagon','Blue plastic','plastic'],['Octagon','Standard octagon','neutral'],['Pan Box (Shallow)','Shallow metal pan','metal'],['4-1/4" Round Work Box','Round work box','metal']]},
  {id:'square',title:'Square / Junction',items:[['4 Square','4" square metal','metal'],['4-11/16','4-11/16" metal','metal'],['4-11/16 Vapour Box','4-11/16" vapour','plastic'],['1110 Surface Utility Box','1110 surface metal','metal']]},
- {id:'pot',title:'Pot Lights',items:[['4" Pot Light / Ring','4-inch pot / ring','neutral'],['6" Pot Light / Ring','6-inch pot / ring','neutral'],['Pot Light / Ring','Existing pot count','legacy']]},
+ {id:'pot',title:'Pot Lights',items:[['4" Pot Light / Ring','4-inch pot / ring','neutral'],['6" Pot Light / Ring','6-inch pot / ring','neutral']]},
  {id:'special',title:'Other Boxes',items:[['Weatherproof','Weatherproof','neutral'],['TV Box','Recessed TV','neutral'],['Stove','Stove','neutral'],['Dryer','Dryer','neutral'],['Range / Dryer Vapour Box','Range / dryer vapour','plastic'],['Dual Voltage Box','Dual voltage','neutral']]}
 ];
+// The four obsolete, material-unspecified counters are retired. Their stored values
+// are reset only after an audited cloud backup, never converted into plastic or metal.
+const RETIRED_TYPES=new Set(['1 Gang','2 Gang','3 Gang','Pot Light / Ring']);
 const GROUPED_TYPES=new Set(BOX_GROUPS.flatMap(g=>g.items.map(x=>x[0])));
 function groupCount(room,group){return group.items.reduce((sum,[type])=>sum+Number(room.counts?.[type]||0),0)}
 function materialLabel(type,label,material){
@@ -622,7 +625,7 @@ function hideZeroType(index,type){
 }
 function toggleAllZeroTypes(index){
  const room=rooms()[index],hidden=new Set(hiddenTypes(index));
- const zero=TYPES.map(([type])=>type).filter(type=>Number(room.counts?.[type]||0)===0);
+ const zero=TYPES.map(([type])=>type).filter(type=>!RETIRED_TYPES.has(type)&&Number(room.counts?.[type]||0)===0);
  const hasVisible=zero.some(type=>!hidden.has(type));
  if(hasVisible)zero.forEach(type=>hidden.add(type));
  else zero.forEach(type=>hidden.delete(type));
@@ -816,7 +819,7 @@ function renderRoomAccordion(){
    body.append(actionBar);
    const hidden=new Set(hiddenTypes(index));
    createGroupedCounters(body,room,index,{hidden,isRoom:true});
-   const hiddenZero=TYPES.filter(([type])=>hidden.has(type)&&Number(room.counts?.[type]||0)===0);
+   const hiddenZero=TYPES.filter(([type])=>!RETIRED_TYPES.has(type)&&hidden.has(type)&&Number(room.counts?.[type]||0)===0);
    if(hiddenZero.length){
     const fold=document.createElement('details');fold.className='eb-hidden-types';
     const summary=document.createElement('summary');
@@ -835,7 +838,7 @@ function renderRoomAccordion(){
    }
    renderCustomDevices(body,room,index);
    const footer=document.createElement('div');footer.className='eb-room-complete-footer';
-   const zeroTypes=TYPES.map(([type])=>type).filter(type=>Number(room.counts?.[type]||0)===0);
+   const zeroTypes=TYPES.map(([type])=>type).filter(type=>!RETIRED_TYPES.has(type)&&Number(room.counts?.[type]||0)===0);
    if(zeroTypes.length){
     const toggle=document.createElement('button');toggle.type='button';toggle.className='eb-hide-all';
     toggle.textContent=zeroTypes.every(type=>hidden.has(type))?'Show all items':'Hide unused items';
