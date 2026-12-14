@@ -217,13 +217,24 @@ function hiddenTypes(index){
  const raw=cacheRead(roomHiddenKey(index));
  return Array.isArray(raw)?raw.filter(type=>TYPES.some(([name])=>name===type)):[];
 }
+function refreshRoomAfterVisibilityChange(index){
+ // Keep the same room open and visible even when many rows disappear,
+ // which would otherwise leave the scroll position below the shortened card.
+ expandedRooms.add(index);
+ ri=index;
+ renderRoomAccordion();
+ requestAnimationFrame(()=>{
+  const header=$('roomAccordion').querySelector('.eb-room[data-room="'+index+'"] .eb-room-header');
+  if(header)header.scrollIntoView({block:'start',behavior:'instant'});
+ });
+}
 function hideZeroType(index,type){
  const room=rooms()[index];
  if(Number(room.counts?.[type]||0)!==0)return false;
  const list=hiddenTypes(index);
  if(!list.includes(type))list.push(type);
  if(!cacheWrite(roomHiddenKey(index),list)){message('Could not save hidden items on this device');return false}
- renderRoomAccordion();return true;
+ refreshRoomAfterVisibilityChange(index);return true;
 }
 function toggleAllZeroTypes(index){
  const room=rooms()[index],hidden=new Set(hiddenTypes(index));
@@ -232,12 +243,12 @@ function toggleAllZeroTypes(index){
  if(hasVisible)zero.forEach(type=>hidden.add(type));
  else zero.forEach(type=>hidden.delete(type));
  if(!cacheWrite(roomHiddenKey(index),[...hidden])){message('Could not save hidden items on this device');return false}
- renderRoomAccordion();return true;
+ refreshRoomAfterVisibilityChange(index);return true;
 }
 function restoreHiddenType(index,type){
  const list=hiddenTypes(index);
  if(!cacheWrite(roomHiddenKey(index),list.filter(x=>x!==type))){message('Could not save restored items on this device');return false}
- renderRoomAccordion();return true;
+ refreshRoomAfterVisibilityChange(index);return true;
 }
 
 function moveRoomOrder(source,target){
