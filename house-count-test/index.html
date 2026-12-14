@@ -693,5 +693,5 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{upda
  auth=cacheRead('auth')||JSON.parse(sessionStorage.getItem('eb_test_auth')||'null');
  if(auth)await load();
  else showLogin('Sign in online once to enable offline reopening on this device');
-}catch(e){if(!openCachedHouses())showLogin(e.message)}})();
+}catch(e){if(e.authDenied){auth=null;cacheRemove('auth');showLogin(e.message)}else if(!openCachedHouses())showLogin(e.message)}})();
 </script></body></html>
