@@ -462,6 +462,16 @@
       return next;
     },
     getBinSections:binSections,
+    markBin:(bin,counted)=>{
+      binSections(bin); // Validate the bin ID before touching storage.
+      commit(t=>{
+        const locs=new Set([bin,...Object.keys(t.counts),...Object.keys(t.locations)]);
+        for(const loc of locs){
+          if(loc===bin||loc.startsWith(bin+'/'))C.mark(t,loc,counted?'counted':'inprogress');
+        }
+      });
+      render();
+    },
     addBinDivider:bin=>{
       const sections=binSections(bin).filter(x=>x.id),ids=new Set(sections.map(x=>x.id));
       if(sections.length>=24)throw Error('Maximum 24 sections per bin for this layout');
