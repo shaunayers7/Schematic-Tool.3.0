@@ -16,3 +16,7 @@ No backend or login in this staging build. House Count files and database are un
 - Tap a coloured bin to browse its contents, then choose whole bin or a divider; counts remain distinct. Product photos appear if present.
 - Shelf view: shelves 17–21 (17=5 levels, 18=4, 19=5, 20/21 default 1 until configured), add level/shelf, and enable front/back double-sided view when appropriate.
 - Counts remain stored locally on this test browser; keep exports and do NOT enter shop production data.
+
+
+## Simple counting UI (Dec 15 revision)
+The app now uses one screen at a time. Main map → tap bin → three actions (Scan, Search, Add item). Saving a count returns to the selected location; Mark counted returns to map. Resume last location and More (backup/review) are kept accessible. Barcode, unit, and notes are folded into optional details. Shelf layout editing is hidden behind Edit shelf. No data schema change; browser-only test data and earlier local demo backups remain compatible. This is public synthetic data only and is not the employer inventory.

@@ -5,21 +5,66 @@ const api=window.EBInventoryPilot;if(!api)return;
 const $=id=>document.getElementById(id);
 const host=document.createElement('section');host.className='pilot-card vis-map';
 host.innerHTML=[
-'<div class="vis-head"><div><h2>Find your bin or shelf</h2><small>Tap a location to see its contents and counts.</small></div><span class="vis-reference">Shop layout</span></div>',
+'<div class="vis-head"><div><h2>Shop inventory</h2><small>Pick a bin or shelf.</small></div><button id="ebMore" type="button" class="eb-more">More</button></div>',
 '<div class="vis-mode" role="group"><button type="button" id="visBins" class="vis-active">Bins A–L</button><button type="button" id="visShelves">Shelves / levels</button></div>',
 '<div id="visBinControls"><div id="visRacks" class="vis-racks"></div><div id="visBinMap"></div></div>',
-'<div id="visShelfControls" hidden><div class="vis-shelf-controls"><label>Shelf<select id="visShelfNumber"></select></label><button id="visAddShelf">+ Shelf</button><button id="visAddLevel">+ Level</button><button id="visLessLevel">− Level</button><label class="vis-double"><input id="visDouble" type="checkbox">Double-sided</label></div><div id="visShelfMap"></div></div>',
-'<div class="vis-legend"><span><i class="vis-dot vis-unstarted"></i>Not counted</span><span><i class="vis-dot vis-progress"></i>Started</span><span><i class="vis-dot vis-complete"></i>Counted</span></div>',
-'<div id="visDetails" hidden></div><button id="visManualToggle" class="vis-advanced">Manual / other locations</button>'
+'<div id="visShelfControls" hidden><div class="vis-shelf-controls"><label>Shelf<select id="visShelfNumber"></select></label><button id="ebShelfEdit" type="button">Edit shelf</button><button id="visAddShelf">+ Shelf</button><button id="visAddLevel">+ Level</button><button id="visLessLevel">− Level</button><label class="vis-double"><input id="visDouble" type="checkbox">Double-sided</label></div><div id="visShelfMap"></div></div>',
+'<div class="vis-legend"><span><i class="vis-dot vis-unstarted"></i>Not started</span><span><i class="vis-dot vis-progress"></i>Working</span><span><i class="vis-dot vis-complete"></i>Done</span></div>',
+'<button type="button" id="ebResume" hidden></button><div id="visDetails" hidden></div><div id="ebActionTop" hidden></div><div id="ebNotice" aria-live="polite" hidden></div><button id="visManualToggle" class="vis-advanced">Manual / other locations</button>'
 ].join('');
 $('pilotTop').prepend(host);
 const manual=$('pilotKind').closest('.pilot-controls');if(manual)manual.style.display='none';
+const legacyCard=$('pilotKind').closest('section');
+const newCard=$('pilotNewForm').closest('section');
+const searchCard=$('search').closest('section');
+const backupCard=$('pilotBackup').closest('section');
+legacyCard?.classList.add('eb-location-legacy');
+newCard?.classList.add('eb-new-card');
+searchCard?.classList.add('eb-search-card');
+backupCard?.classList.add('eb-backup-card');
+document.body.classList.add('eb-simple');
+
 const racks=[{start:1,color:'yellow'},{start:5,color:'blue'},{start:9,color:'yellow'},{start:13,color:'blue'}];
-let mode='bins',rack=0,shelf='17',chosen=null,manualOpen=false;
+let mode='bins',rack=0,shelf='17',chosen=null,manualOpen=false,shelfEditing=false,view='map';
 const state=()=>api.getState();
 const elt=(tag,cl,txt)=>{const e=document.createElement(tag);if(cl)e.className=cl;if(txt!=null)e.textContent=txt;return e;};
 const btn=(title,fn,cl)=>{const b=elt('button',cl,title);b.type='button';b.addEventListener('click',fn);return b;};
 const product=sku=>state().catalogue.find(p=>p.sku===sku)||PRODUCTS.find(p=>p.sku===sku);
+const locationTitle=()=>chosen?(chosen.type==='bin'?'Bin '+chosen.id:chosen.id.replaceAll('/',' · ')):'Choose a location';
+function resumeLast(){
+ const loc=api.getWorking();
+ const b=$('ebResume');
+ b.hidden=!loc || view!=='map';
+ if(loc)b.textContent='Resume '+loc+'  ›';
+}
+
+function viewAs(next,action='search'){
+ view=next;
+ document.body.dataset.inventoryView=next;
+ document.body.dataset.inventoryAction=action;
+ document.body.classList.toggle('eb-has-selected',next==='action'&&!$('pilotSelectedPanel').hidden);
+ resumeLast();
+ const top=$('ebActionTop');top.replaceChildren();
+ top.hidden=next!=='action';
+ if(next==='action'){
+  const bar=elt('div','eb-action-bar');
+  bar.append(btn('← Back',()=>viewAs('location'),'eb-back'));
+  bar.append(elt('strong','eb-action-location',api.getWorking()||locationTitle()));
+  top.append(bar);
+ }
+}
+function startAction(action,location){
+ if(!chosen)return;
+ if(!work(location||chosen.id))return;
+ $('pilotNewForm').hidden=action!=='add';
+ if(action==='add')$('pilotNewForm').hidden=false;
+ if(action!=='search'){$('search').value='';$('results').replaceChildren();}
+ viewAs('action',action);
+ if(action==='scan')$('scan').click();
+ else if(action==='search')$('search').focus();
+ else if(action==='add')$('pilotNewName').focus();
+}
+
 function paths(prefix){
  const s=state(),keys=new Set([...Object.keys(s.counts||{}),...Object.keys(s.locations||{})]);
  return [...keys].filter(x=>x===prefix||x.startsWith(prefix+'/')).sort();
@@ -44,7 +89,7 @@ function drawBins(){
   grid.append(elt('div','vis-row-label',row));
   for(let c=cfg.start;c<cfg.start+4;c++){
    const id=row+'-'+String(c).padStart(2,'0'),info=summary(id);
-   const b=btn(row+c,()=>{chosen={type:'bin',id};paint();$('visDetails').scrollIntoView({block:'nearest'});},'vis-bin vis-'+cfg.color+(chosen?.id===id?' vis-selected':'')+(api.getWorking().startsWith(id)?' vis-current':''));
+   const b=btn(row+c,()=>{chosen={type:'bin',id};viewAs('location');paint();$('visDetails').scrollIntoView({block:'start'});},'vis-bin vis-'+cfg.color+(chosen?.id===id?' vis-selected':'')+(api.getWorking().startsWith(id)?' vis-current':''));
    b.textContent='';
    b.append(elt('strong','vis-bin-label',row+c),elt('small','vis-bin-qty',info.items?info.items+' types':'—'),elt('i','vis-dot vis-'+info.status));
    b.setAttribute('aria-label','Bin '+id+', '+info.items+' item types, '+info.status);
@@ -80,7 +125,7 @@ function drawShelves(){
   for(const side of cfg.doubleSided?['FRONT','BACK']:['']){
    const id='SHELF-'+shelf+'/LEVEL-'+lv+(side?'/'+side:'');
    const info=summary(id);
-   const b=btn((side?side[0]+': ':'')+(info.items?info.items+' types':'Empty'),()=>{chosen={type:'shelf',id};paint();$('visDetails').scrollIntoView({block:'nearest'});},'vis-shelf-slot'+(chosen?.id===id?' vis-selected':'')+(api.getWorking().startsWith(id)?' vis-current':''));
+   const b=btn((side?side[0]+': ':'')+(info.items?info.items+' types':'Empty'),()=>{chosen={type:'shelf',id};viewAs('location');paint();$('visDetails').scrollIntoView({block:'start'});},'vis-shelf-slot'+(chosen?.id===id?' vis-selected':'')+(api.getWorking().startsWith(id)?' vis-current':''));
    b.append(elt('i','vis-dot vis-'+info.status));
    b.setAttribute('aria-label',id+' '+info.items+' item types, '+info.status);
    row.append(b);
@@ -94,7 +139,11 @@ function showDetail(){
  if(!chosen){panel.hidden=true;return;}
  panel.hidden=false;
  const id=chosen.id,info=summary(id),s=state();
- panel.append(elt('h3','',chosen.type==='bin'?'Bin '+id:'Shelf '+id.replaceAll('/',' · ')));
+ const nav=elt('div','eb-location-nav');
+ nav.append(btn('← All locations',()=>{chosen=null;viewAs('map');paint();window.scrollTo?.({top:0,behavior:'instant'});},'eb-back'));
+ nav.append(elt('strong','eb-active-location',locationTitle()));
+ panel.append(nav);
+ panel.append(elt('h3','eb-contents-heading','Contents'));
  panel.append(elt('p','vis-detail-count',info.items+' different item types · '+info.status));
  const used=info.keys.filter(k=>Object.values(s.counts[k]||{}).some(q=>q>0));
  if(!used.length)panel.append(elt('p','vis-hint','Nothing counted here yet.'));
@@ -103,7 +152,7 @@ function showDetail(){
   for(const [sku,qty] of Object.entries(s.counts[k]||{})){
    if(qty<=0)continue;
    const p=product(sku),name=p?(p.short_name||p.name||sku)+(p.size?' · '+p.size:''):sku;
-   const b=btn('',()=>{work(k);api.selectSku(sku);$('pilotSelectedPanel')?.scrollIntoView({block:'start'});},'vis-item');
+   const b=btn('',()=>{if(work(k)){api.selectSku(sku);viewAs('action','item');$('pilotSelectedPanel')?.scrollIntoView({block:'start'});}},'vis-item');
    if(p?.photo){
     const img=elt('img','vis-item-photo');img.src=p.photo;img.alt='';
     img.loading='lazy';b.append(img);
@@ -116,24 +165,36 @@ function showDetail(){
    panel.append(b);
   }
  }
- const actions=elt('div','vis-actions');
- actions.append(btn('Count / add in this location',()=>{if(work(id))$('search')?.scrollIntoView({block:'start'});},'vis-main-action'));
+ const actions=elt('div','vis-actions eb-quick-actions');
+ const quick=elt('div','eb-primary-actions');
+ quick.append(btn('Scan',()=>startAction('scan'),'eb-quick-scan'));
+ quick.append(btn('Search',()=>startAction('search'),'eb-quick-search'));
+ quick.append(btn('+ Add item',()=>startAction('add'),'eb-quick-add'));
+ actions.append(quick);
+ actions.append(btn(state().locations[id]?.status==='counted'?'Reopen location':'✓ Mark counted',()=>{
+  if(!work(id))return;
+  const already=state().locations[id]?.status==='counted';
+  $('pilotDone').click();
+  if(!already){chosen=null;viewAs('map');}
+  paint();
+ },'eb-mark-done'));
  const sections=elt('div','vis-section-buttons');
  if(chosen.type==='bin'){
   sections.append(elt('span','','Dividers:'));
-  for(let n=1;n<=4;n++)sections.append(btn(String(n),()=>{if(work(id+'/D'+n))$('search')?.scrollIntoView({block:'start'});}));
+  for(let n=1;n<=4;n++)sections.append(btn(String(n),()=>startAction('search',id+'/D'+n)));
  }else sections.append(elt('span','','Shelf sections:'));
  sections.append(btn('+',()=>{
   const d=prompt('Name a divider / section (e.g. 5 or LEFT):');
   if(d===null||!d.trim())return;
   if(!/^[a-zA-Z0-9 _-]{1,20}$/.test(d.trim()))return alert('Use a short name without slashes.');
   const code=id+'/'+(chosen.type==='bin'?'D':'')+d.trim().toUpperCase();
-  if(work(code))$('search')?.scrollIntoView({block:'start'});
+  startAction('search',code);
  }));
  actions.append(sections);panel.append(actions);
  panel.append(elt('p','vis-hint','Tap an item to edit its count. Each divider is counted separately.'));
 }
 function paint(){
+ resumeLast();
  $('visBins').classList.toggle('vis-active',mode==='bins');
  $('visShelves').classList.toggle('vis-active',mode!=='bins');
  $('visBinControls').hidden=mode!=='bins';
@@ -141,9 +202,24 @@ function paint(){
  if(mode==='bins')drawBins();else drawShelves();
  showDetail();
 }
-$('visBins').onclick=()=>{mode='bins';chosen=null;paint();};
-$('visShelves').onclick=()=>{mode='shelves';chosen=null;paint();};
-$('visShelfNumber').onchange=()=>{shelf=$('visShelfNumber').value;chosen=null;paint();};
+$('ebMore').onclick=()=>viewAs('action','tools');
+$('ebResume').onclick=()=>{
+ const loc=api.getWorking();if(!loc)return;
+ chosen={type:loc.startsWith('SHELF-')?'shelf':'bin',id:loc};
+ mode=chosen.type==='shelf'?'shelves':'bins';
+ if(chosen.type==='bin'){
+  const m=loc.match(/^[A-L]-(\d+)/);
+  if(m)rack=Math.min(3,Math.floor((Number(m[1])-1)/4));
+ } else{
+  const m=loc.match(/^SHELF-(\d+)/);
+  if(m)shelf=m[1];
+ }
+ viewAs('location');paint();
+};
+$('visBins').onclick=()=>{mode='bins';chosen=null;viewAs('map');paint();};
+$('visShelves').onclick=()=>{mode='shelves';chosen=null;viewAs('map');paint();};
+$('visShelfNumber').onchange=()=>{shelf=$('visShelfNumber').value;chosen=null;viewAs('map');paint();};
+$('ebShelfEdit').onclick=()=>{shelfEditing=!shelfEditing;document.body.classList.toggle('eb-edit-shelf',shelfEditing);$('ebShelfEdit').textContent=shelfEditing?'Done editing':'Edit shelf';};
 $('visAddShelf').onclick=()=>{
  const input=prompt('New shelf number (e.g. 22):');
  if(input===null||!String(input).trim())return;
@@ -166,9 +242,26 @@ $('visDouble').onchange=()=>{
  try{api.configureShelf(shelf,{...cfg,doubleSided:next});paint();}catch(e){alert(e.message);}
 };
 $('visManualToggle').onclick=()=>{
- manualOpen=!manualOpen;if(manual)manual.style.display=manualOpen?'grid':'none';
+ manualOpen=!manualOpen;if(manual)manual.style.display=manualOpen?'grid':'none';document.body.classList.toggle('eb-manual-open',manualOpen);
  $('visManualToggle').textContent=manualOpen?'Hide manual location editor':'Manual / other locations';
 };
 window.addEventListener('eb-inventory-rendered',paint);
+window.EBInventoryUI={
+ backToLocation:()=>{viewAs('location');paint();},
+ showAdd:()=>{viewAs('action','add');$('pilotNewForm').hidden=false;},
+ showSearch:()=>startAction('search'),
+ showItem:()=>viewAs('action','item'),
+ notify:txt=>{
+  const n=$('ebNotice');
+  if(!n)return;
+  const note=String(txt||'');
+  if(/saved|counted|invalid|failed|warning|error|matched|not found|no readable|unavailable/i.test(note)){
+   n.textContent=note.length>135?note.slice(0,132)+'…':note;
+   n.hidden=false;
+  }
+ },
+ getView:()=>view
+};
+viewAs('map');
 paint();
 })();

@@ -1,0 +1,114 @@
+/* One-task-at-a-time phone UI; business logic and saved records stay unchanged. */
+body.eb-simple{max-width:680px;padding:10px;background:#f5f7fa;font-size:15px}
+body.eb-simple header{padding:1px 4px 4px}
+body.eb-simple header h1{font-size:15px;line-height:1.1;margin:3px 0}
+body.eb-simple header small{font-size:10px}
+body.eb-simple header #count{display:none}
+body.eb-simple .vis-map{border:0;box-shadow:none;padding:8px 0 4px;margin:2px 0;background:transparent}
+body.eb-simple .vis-head{margin-bottom:9px;padding:0 3px}
+body.eb-simple .vis-head h2{font-size:23px;line-height:1.25}
+body.eb-simple .vis-head small{font-size:12px}
+body.eb-simple .eb-more{border:1px solid #d3dfe8;background:white;color:#415568;font-size:13px;min-height:38px;padding:6px 13px;flex:none}
+body.eb-simple .vis-mode{gap:9px;margin:6px 0 10px}
+body.eb-simple .vis-mode button{border-radius:11px;min-height:50px;font-size:16px;background:#e7edf3}
+body.eb-simple .vis-mode .vis-active{background:#1d4967;color:white}
+body.eb-simple .vis-racks{gap:5px}
+body.eb-simple .vis-rack-tab{font-size:12px;border-radius:8px;min-height:45px}
+body.eb-simple .vis-rack-tab.vis-picked{background:#263d53}
+body.eb-simple .vis-binwall{gap:5px;padding:5px;background:#56616b}
+body.eb-simple .vis-bin{min-height:49px;border-radius:4px 4px 8px 8px}
+body.eb-simple .vis-bin-label{font-size:16px}
+body.eb-simple .vis-bin-qty{font-size:10px}
+body.eb-simple .vis-legend{margin:10px 4px;font-size:11px}
+body.eb-simple .vis-hint{font-size:12px;margin:5px 0}
+body.eb-simple #visDetails{margin:3px 0;background:white;border:none;border-radius:13px;padding:12px;box-shadow:none}
+body.eb-simple #visDetails h3{font-size:17px}
+body.eb-simple .eb-location-nav{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:13px}
+body.eb-simple .eb-back{min-height:40px;border:0;background:#e8eef3;color:#25516d;border-radius:9px;font-size:13px;padding:5px 10px}
+body.eb-simple .eb-active-location{font-size:19px}
+body.eb-simple .eb-contents-heading{margin:12px 0 4px}
+body.eb-simple .vis-detail-count{margin-bottom:8px}
+body.eb-simple .vis-item{min-height:54px;padding:9px}
+body.eb-simple .vis-actions{gap:12px}
+body.eb-simple .eb-primary-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+body.eb-simple .eb-primary-actions button{min-width:0;min-height:65px;border-radius:12px;font-size:16px;color:white;border:0;padding:6px}
+body.eb-simple .eb-quick-scan{background:#106c59}
+body.eb-simple .eb-quick-search{background:#295b82}
+body.eb-simple .eb-quick-add{background:#35546a}
+body.eb-simple .eb-mark-done{background:#e0eee7;color:#146846;min-height:48px;border:1px solid #c5dfd2;border-radius:10px}
+body.eb-simple .vis-section-buttons{justify-content:flex-start}
+body.eb-simple .vis-section-buttons button{min-width:45px;min-height:43px;border-radius:9px;background:#edf1f6}
+body.eb-simple .vis-shelf-controls{gap:8px;margin:9px 0}
+body.eb-simple #visShelfNumber{font-size:16px}
+body.eb-simple .vis-shelf-controls #visAddShelf,
+body.eb-simple .vis-shelf-controls #visAddLevel,
+body.eb-simple .vis-shelf-controls #visLessLevel,
+body.eb-simple .vis-shelf-controls .vis-double{display:none}
+body.eb-simple.eb-edit-shelf .vis-shelf-controls #visAddShelf,
+body.eb-simple.eb-edit-shelf .vis-shelf-controls #visAddLevel,
+body.eb-simple.eb-edit-shelf .vis-shelf-controls #visLessLevel,
+body.eb-simple.eb-edit-shelf .vis-shelf-controls .vis-double{display:flex}
+body.eb-simple #ebShelfEdit{min-height:42px;background:#edf1f6;color:#2b4c63}
+body.eb-simple .vis-shelf-slot{min-height:66px}
+body.eb-simple .eb-action-bar{display:flex;align-items:center;gap:13px;margin:4px 0 6px}
+body.eb-simple .eb-action-location{font-size:19px;white-space:normal}
+body.eb-simple #ebResume{display:block;width:100%;min-height:46px;background:#e1f2e9;color:#13764f;border:1px solid #bde1cf;border-radius:10px;margin:6px 0 10px;text-align:left;padding:10px 13px}
+body.eb-simple #ebResume[hidden]{display:none}
+body.eb-simple .eb-search-card,body.eb-simple .eb-new-card,body.eb-simple .eb-backup-card,
+body.eb-simple .eb-location-legacy,
+body.eb-simple #pilotSelectedPanel{display:none!important}
+body.eb-simple[data-inventory-view="map"] #visDetails,
+body.eb-simple[data-inventory-view="map"] #ebActionTop{display:none!important}
+body.eb-simple[data-inventory-view="location"] #visBinControls,
+body.eb-simple[data-inventory-view="location"] #visShelfControls,
+body.eb-simple[data-inventory-view="location"] .vis-mode,
+body.eb-simple[data-inventory-view="location"] .vis-legend,
+body.eb-simple[data-inventory-view="location"] .vis-head,
+body.eb-simple[data-inventory-view="location"] #ebActionTop,
+body.eb-simple[data-inventory-view="location"] #visManualToggle{display:none!important}
+body.eb-simple[data-inventory-view="action"] #visBinControls,
+body.eb-simple[data-inventory-view="action"] #visShelfControls,
+body.eb-simple[data-inventory-view="action"] .vis-mode,
+body.eb-simple[data-inventory-view="action"] .vis-legend,
+body.eb-simple[data-inventory-view="action"] .vis-head,
+body.eb-simple[data-inventory-view="action"] #visDetails,
+body.eb-simple[data-inventory-view="action"] #visManualToggle{display:none!important}
+body.eb-simple[data-inventory-view="action"][data-inventory-action="search"] .eb-search-card,
+body.eb-simple[data-inventory-view="action"][data-inventory-action="scan"] .eb-search-card,
+body.eb-simple[data-inventory-view="action"][data-inventory-action="add"] .eb-new-card,
+body.eb-simple[data-inventory-view="action"][data-inventory-action="item"] #pilotSelectedPanel,
+body.eb-simple[data-inventory-view="action"][data-inventory-action="tools"] .eb-backup-card{display:block!important}
+body.eb-simple[data-inventory-view="action"][data-inventory-action="add"] .eb-new-card>h2,
+body.eb-simple[data-inventory-view="action"][data-inventory-action="add"] .eb-new-card>p,
+body.eb-simple[data-inventory-view="action"][data-inventory-action="add"] #pilotAddUnknown{display:none!important}
+body.eb-simple .eb-add-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+body.eb-simple .eb-add-fields label:first-child{grid-column:1/-1}
+body.eb-simple .eb-add-fields input{min-height:54px;font-size:17px}
+body.eb-simple #pilotNewForm{background:white;padding:0}
+body.eb-simple #pilotNewForm .pilot-actions{margin-top:14px}
+body.eb-simple #pilotNewForm button.primary{min-height:54px;flex:2}
+body.eb-simple #pilotExtraDetails{margin-top:13px;border-top:1px solid #e4e9ef;padding-top:9px}
+body.eb-simple #pilotExtraDetails summary{cursor:pointer;font-size:13px;color:#516679;padding:9px 0}
+body.eb-simple .eb-search-card{padding:12px}
+body.eb-simple .eb-search-card>label{font-size:17px}
+body.eb-simple #search{flex:1 1 160px;min-height:54px;font-size:16px}
+body.eb-simple #scan{min-height:54px}
+body.eb-simple #photo{display:none}
+body.eb-simple #pilotSelectedPanel{background:#fff;padding:13px}
+body.eb-simple #pilotSelectedPanel h2{font-size:17px}
+body.eb-simple #pilotSelectedPanel #pilotQty{width:100%;font-size:20px;min-height:55px}
+body.eb-simple #pilotSet,body.eb-simple #pilotAdd{min-height:56px}
+body.eb-simple .eb-backup-card{padding:13px}
+body.eb-simple .eb-new-card{padding:13px}
+body.eb-simple #visManualToggle{display:block;width:100%;min-height:37px}
+body.eb-simple.eb-manual-open .eb-location-legacy{display:block!important}
+body.eb-simple.eb-manual-open .eb-location-legacy .pilot-controls{display:grid!important}
+@media(max-width:420px){
+ body.eb-simple .vis-bin{min-height:46px}
+ body.eb-simple .vis-binwall{gap:3px}
+ body.eb-simple .eb-primary-actions button{font-size:15px}
+ body.eb-simple .vis-rack-tab{font-size:11px}
+}
+
+body.eb-simple #ebNotice{background:#e3f2e9;color:#195a42;border:1px solid #bcd9cc;padding:8px 12px;border-radius:9px;font-size:12px;margin:8px 2px}
+body.eb-simple #ebNotice[hidden]{display:none}
