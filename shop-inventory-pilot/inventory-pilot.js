@@ -7,7 +7,7 @@
   catch (_) { s = C.state(); }
   working = s.lastLocation || '';
   const el = id => document.getElementById(id);
-  const message = txt => {el('pilotMessage').textContent = txt;};
+  const message = txt => {el('pilotMessage').textContent = txt;window.EBInventoryUI?.notify?.(txt);};
   const find = sku => s.catalogue.find(x => x.sku === sku) || PRODUCTS.find(x => x.sku === sku);
   function commit(action) {
     const next = JSON.parse(JSON.stringify(s));
@@ -32,14 +32,14 @@
     '<section class="pilot-card"><h2>2. Scan, search or add</h2>',
     '<p class="muted">Use the scanner and search below, or add an item without a barcode. Count each different size separately.</p>',
     '<button id="pilotAddUnknown" class="primary" type="button">+ Add item / unknown part</button><p class="muted">Count packaged and loose parts consistently. Automatic pieces-per-bag conversion is not yet available.</p>',
-    '<form id="pilotNewForm" hidden><div class="pilot-grid"><label>What is it? (optional if barcode)<input id="pilotNewName" placeholder="e.g. EMT connector"></label><label>Size / type<input id="pilotNewSize" placeholder="e.g. 3/4 inch"></label><label>Barcode (if available)<input id="pilotNewBarcode"></label><label>Unit<select id="pilotNewUnit"><option>EA</option><option>BOX</option><option>BAG</option><option>M</option><option>ROLL</option><option>PK</option></select></label></div>',
-    '<div class="pilot-grid"><label>Physical quantity here<input id="pilotNewQty" type="number" min="0" step="any" value="1" required></label><label>Notes / packaging number<input id="pilotNewNotes" placeholder="Add details later"></label></div>',
+    '<form id="pilotNewForm" hidden><div class="eb-add-fields"><label>Part<input id="pilotNewName" placeholder="e.g. EMT connector"></label><label>Size<input id="pilotNewSize" placeholder="e.g. 3/4 inch"></label><label>Quantity<input id="pilotNewQty" type="number" min="0" step="any" value="1" required></label></div>',
+    '<details id="pilotExtraDetails"><summary>Barcode, unit & notes (optional)</summary><div class="pilot-grid"><label>Barcode<input id="pilotNewBarcode"></label><label>Unit<select id="pilotNewUnit"><option>EA</option><option>BOX</option><option>BAG</option><option>M</option><option>ROLL</option><option>PK</option></select></label><label>Notes / packaging<input id="pilotNewNotes" placeholder="Extra details"></label></div></details>',
     '<div class="pilot-actions"><button id="pilotNewPhotoButton" type="button">Take item photo</button><span id="pilotPendingPhotos" class="muted">0 photos</span></div>',
-    '<div class="pilot-actions"><button class="primary" type="submit">Save item and select</button><button type="button" id="pilotCancelNew">Cancel</button></div></form>',
+    '<div class="pilot-actions"><button class="primary" type="submit">Save item</button><button type="button" id="pilotCancelNew">Cancel</button></div></form>',
     '<input id="pilotNewPhoto" type="file" accept="image/*" capture="environment" hidden></section>'
   ].join('');
   area.innerHTML = [
-    '<section class="pilot-card" id="pilotSelectedPanel" hidden><h2>3. Count selected item</h2>',
+    '<section class="pilot-card" id="pilotSelectedPanel" hidden><h2>Count item</h2>',
     '<div class="pilot-product"><img id="pilotSelectedPhoto" alt="" hidden><div><strong id="pilotSelectedTitle"></strong><div id="pilotSelectedMeta" class="muted"></div><div id="pilotDescription" class="muted"></div>',
     '<div id="pilotSelectedQty" class="pilot-count"></div></div></div>',
     '<div class="pilot-controls"><label>Quantity in selected location<input type="number" id="pilotQty" min="0" step="any" value="1"></label>',
@@ -47,7 +47,7 @@
     '<div class="pilot-actions"><button id="pilotAttachPhoto" type="button">Take / attach photo</button><button id="pilotTransfer" type="button">Move to another location</button><button id="pilotMatch" type="button" hidden>Match to Gescan catalogue</button></div>',
     '<div id="pilotPhotos" class="pilot-thumbs"></div><input id="pilotItemPhoto" type="file" accept="image/*" capture="environment" hidden>',
     '<small class="muted">Set replaces the count for this location only. Add increases it. Record quantities in the displayed unit; bags/boxes are not converted to pieces automatically. Every edit is recorded.</small></section>',
-    '<section class="pilot-card"><h2>4. Backup and review</h2><div class="pilot-actions">',
+    '<section class="pilot-card"><h2>Backup and review</h2><div class="pilot-actions">',
     '<button id="pilotBackup" type="button">Export full backup (with photos)</button><button id="pilotRestore" type="button">Restore backup</button>',
     '<button id="pilotMatches" type="button">Export unmatched list</button></div>',
     '<input id="pilotRestoreFile" type="file" accept=".json,application/json" hidden>',
@@ -96,7 +96,7 @@
     catch(e){message(e.message);}
   };
   const originalShow=show;
-  show=function(p){originalShow(p);selected=p;renderSelection();};
+  show=function(p){originalShow(p);selected=p;renderSelection();window.EBInventoryUI?.showItem();};
   const originalLookup=lookup;
   let ambiguousLookup=false;
   lookup=function(value) {
@@ -149,7 +149,8 @@
     if (!selected) {
       el('pilotNewForm').hidden=false;el('pilotNewBarcode').value=String(code||'').trim();
       el('pilotNewName').value='';el('pilotNewSize').value='';
-      message('No exact product selected for this barcode. Create a provisional item or search manually.');
+      message('Unknown barcode. Enter the name, size and quantity to save it.');
+      window.EBInventoryUI?.showAdd();
     }
   };
   function productName(p){return [p.short_name||p.name||p.sku,p.size].filter(Boolean).join(' · ');}
@@ -199,7 +200,9 @@
     try {
       const next=commit(t=>C.update(t,kind,working,selected.sku,qty));
       render();message((kind==='SET'?'Physical count set to ':'Added: new location total ')+next+' '+(selected.unit||'EA')+' in '+working+'.');
-      el('search').value='';el('search').focus();
+      el('search').value='';
+      if(window.EBInventoryUI)window.EBInventoryUI.backToLocation();
+      else el('search').focus();
     }catch(e){message(e.message);}
   }
   el('pilotSet').onclick=()=>physicalCount('SET');
@@ -234,7 +237,7 @@
     }catch(e){message(e.message);}
   };
   el('pilotAddUnknown').onclick=()=>{el('pilotNewForm').hidden=false;el('pilotNewName').focus();};
-  el('pilotCancelNew').onclick=()=>{el('pilotNewForm').hidden=true;pendingPhotos=[];el('pilotPendingPhotos').textContent='0 photos';};
+  el('pilotCancelNew').onclick=()=>{el('pilotNewForm').hidden=true;el('pilotNewForm').reset();pendingPhotos=[];el('pilotPendingPhotos').textContent='0 photos';window.EBInventoryUI?.backToLocation();};
   el('pilotNewForm').onsubmit=async evt=>{
     evt.preventDefault();
     if(!working)return message('Choose the location before adding a part.');
@@ -259,6 +262,7 @@
       el('pilotNewForm').reset();el('pilotNewQty').value='1';el('pilotNewForm').hidden=true;
       selected=p;render();
       message('Saved provisional part and '+initialQty+' '+p.unit+' counted in '+working+'. '+(photoError?'PHOTO WARNING: '+photoError+'; add photo again.':'Supplier match can happen later.'));
+      window.EBInventoryUI?.backToLocation();
     }catch(e){message('Item not saved: '+e.message);}
   };
   // Full-resolution phone photos are too large for localStorage. Keep compressed
