@@ -48,7 +48,7 @@ function viewAs(next,action='search'){
  top.hidden=next!=='action';
  if(next==='action'){
   const bar=elt('div','eb-action-bar');
-  bar.append(btn('← Back',()=>viewAs('location'),'eb-back'));
+  bar.append(btn('← Back',()=>viewAs(action==='tools'&&!chosen?'map':'location'),'eb-back'));
   bar.append(elt('strong','eb-action-location',api.getWorking()||locationTitle()));
   top.append(bar);
  }
@@ -205,7 +205,7 @@ function paint(){
 $('ebMore').onclick=()=>viewAs('action','tools');
 $('ebResume').onclick=()=>{
  const loc=api.getWorking();if(!loc)return;
- chosen={type:loc.startsWith('SHELF-')?'shelf':'bin',id:loc};
+ chosen={type:loc.startsWith('SHELF-')?'shelf':/^[A-L]-\d+/.test(loc)?'bin':'custom',id:loc};
  mode=chosen.type==='shelf'?'shelves':'bins';
  if(chosen.type==='bin'){
   const m=loc.match(/^[A-L]-(\d+)/);
