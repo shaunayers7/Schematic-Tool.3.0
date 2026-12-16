@@ -370,3 +370,8 @@ body.eb-simple .eb-workflow-manual{background:#edf4f8;color:#24506c;border:1px s
 body.eb-simple .eb-divider-settings{margin:5px 0 12px}
 body.eb-simple .eb-divider-settings summary{font-size:12px;color:#596f7f;cursor:pointer}
 body.eb-simple .eb-location-photo-controls .eb-location-take{font-weight:700}
+
+/* Keep scanner exit visible on narrow phones even when the result scrolls. */
+body.eb-simple .eb-scan-header{position:sticky;top:0;z-index:5;background:white;padding:7px 2px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+body.eb-simple .eb-scan-close{position:relative;z-index:6;min-width:82px;touch-action:manipulation}
+body.eb-simple .eb-scan-done{width:100%;margin-top:10px}
