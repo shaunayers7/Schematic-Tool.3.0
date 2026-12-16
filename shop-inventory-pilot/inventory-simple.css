@@ -325,3 +325,33 @@ body.eb-simple .vis-mini-section{min-height:0}
   border-bottom-width:8px;
  }
 }
+
+
+/* One current reference photo per physical bin or shelf level.
+   Photos are captured on the device, not uploaded to the public demo. */
+body.eb-simple .eb-location-media{margin:12px 0 12px;padding:0;display:flex;flex-direction:column;gap:7px}
+body.eb-simple .eb-location-photo-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+body.eb-simple .eb-location-photo-controls button{min-height:43px;padding:9px 11px;font-size:13px;border-radius:9px}
+body.eb-simple .eb-location-mode{background:#e6edf3;color:#2e536a;flex:1 1 110px}
+body.eb-simple .eb-location-mode.selected{background:#245d79;color:white;font-weight:750}
+body.eb-simple .eb-location-take{background:#127d61;color:white;flex:1 1 110px}
+body.eb-simple .eb-location-import{background:#e3f1e9;color:#176449;flex:1 1 110px}
+body.eb-simple .eb-next-bin{background:#e7eef7;color:#1f5c83;flex:1 1 100px}
+body.eb-simple .eb-location-photo-controls input[hidden]{display:none!important}
+body.eb-simple .eb-location-photo-status{font-size:12px;min-height:0;margin:0;color:#305e75;font-weight:600}
+body.eb-simple .eb-location-photo-status:empty{display:none}
+body.eb-simple .eb-location-photo-content{display:flex;flex-direction:column;gap:6px}
+body.eb-simple .eb-location-photo-image{width:100%;height:auto;max-height:620px;object-fit:contain;background:#eef3f6;border:1px solid #cfdae3;border-radius:13px;display:block}
+body.eb-simple .eb-photo-placeholder{min-height:235px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:linear-gradient(160deg,#eff4f7,#e0eaf0);border:2px dashed #acbfcb;border-radius:14px;color:#3e6178;padding:16px;text-align:center}
+body.eb-simple .eb-photo-placeholder strong{font-size:17px}
+body.eb-simple .eb-photo-placeholder span{font-size:13px;max-width:270px}
+body.eb-simple .eb-photo-placeholder .eb-part-illustration{width:110px;height:100px;max-height:100px}
+body.eb-simple .eb-photo-meta{font-size:12px;color:#536e7f;margin:2px 0}
+body.eb-simple .eb-photo-local-note{font-size:12px;color:#63788a;margin:3px 0 9px}
+body.eb-simple .eb-photo-restore{background:transparent;border:1px solid #cbdce7;color:#436b87;align-self:flex-start;min-height:35px;font-size:12px;padding:7px}
+body.eb-simple .eb-photo-loading{color:#63798c;font-size:13px;margin:4px 0}
+body.eb-simple .eb-location-diagram[hidden]{display:none!important}
+@media(max-width:430px){
+ body.eb-simple .eb-location-photo-controls{gap:5px}
+ body.eb-simple .eb-location-photo-controls button{font-size:12px;padding:8px 6px;min-height:44px}
+}
