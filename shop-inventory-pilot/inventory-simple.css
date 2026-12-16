@@ -234,3 +234,6 @@ body.eb-simple .vis-mini-section{display:block;background:#eff7f9;border-radius:
  body.eb-simple .eb-bin-shell[data-compartment-count="4"] .eb-bin-adjust .eb-count-step{min-height:31px;font-size:17px}
  body.eb-simple .eb-bin-shell[data-compartment-count="4"] .eb-section-scan{font-size:10px}
 }
+
+body.eb-simple .eb-divider-minus:disabled{opacity:.45;cursor:default}
+body.eb-simple .eb-bin-shell.eb-many-dividers .eb-bin-top{overflow-x:auto;overscroll-behavior-inline:contain}
