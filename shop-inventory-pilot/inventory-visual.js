@@ -214,6 +214,7 @@ function showDetail(){
    slot.append(bottom);layout.append(slot);
   }
   shell.append(layout);panel.append(shell);
+  if(sections.length>=3)panel.append(elt('p','vis-hint','Swipe left or right to view other dividers.'));
   if(pendingItem)panel.append(elt('p','eb-scan-pending','Scanned: '+(pendingItem.short_name||pendingItem.name||pendingItem.sku)+' · Choose a divider and tap + Scanned item.'));
   if(pendingCode)panel.append(elt('p','eb-scan-pending','Unknown barcode: '+pendingCode+' · Choose a divider and tap + New scanned part.'));
  }else{
@@ -235,7 +236,6 @@ function showDetail(){
  }
  const actions=elt('div','vis-actions eb-quick-actions');
  const quick=elt('div','eb-primary-actions');
- quick.append(btn('Scan',()=>startAction('scan'),'eb-quick-scan'));
  quick.append(btn('Search',()=>startAction('search'),'eb-quick-search'));
  quick.append(btn('+ Add item',()=>startAction('add'),'eb-quick-add'));
  actions.append(quick);
