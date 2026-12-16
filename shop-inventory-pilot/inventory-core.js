@@ -30,8 +30,8 @@
     if (!loc || !sku) throw Error('Select a location and product');
     if (!finite(amount) || amount < 0) throw Error('Enter a valid quantity');
     const previous = quantity(s, loc, sku);
-    const next = kind === 'SET' ? amount : kind === 'ADD' ? previous + amount : NaN;
-    if (!finite(next) || next < 0 || (kind === 'ADD' && !positive(amount))) throw Error('Invalid count');
+    const next = kind === 'SET' ? amount : kind === 'ADD' ? previous + amount : kind === 'REMOVE' ? previous - amount : NaN;
+    if (!finite(next) || next < 0 || (kind !== 'SET' && !positive(amount))) throw Error('Invalid count or not enough stock to remove');
     if (!s.counts[loc]) s.counts[loc] = {};
     s.counts[loc][sku] = next;
     touch(s,loc);
