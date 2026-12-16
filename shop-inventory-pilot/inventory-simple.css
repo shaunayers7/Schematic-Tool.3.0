@@ -355,3 +355,7 @@ body.eb-simple .eb-location-diagram[hidden]{display:none!important}
  body.eb-simple .eb-location-photo-controls{gap:5px}
  body.eb-simple .eb-location-photo-controls button{font-size:12px;padding:8px 6px;min-height:44px}
 }
+
+/* Open-bin inventory: separate product photos from the whole-bin reference shot. */
+body.eb-simple .eb-item-photo-button{border:1px solid #b5c9d8;background:#edf4f8;color:#24506c;border-radius:8px;padding:6px 8px;min-height:34px;font-size:12px;font-weight:650}
+body.eb-simple .eb-scan-hint{font-size:12px;color:#546b79;margin:4px 2px 8px}
