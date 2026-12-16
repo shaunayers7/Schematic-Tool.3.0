@@ -112,3 +112,56 @@ body.eb-simple.eb-manual-open .eb-location-legacy .pilot-controls{display:grid!i
 
 body.eb-simple #ebNotice{background:#e3f2e9;color:#195a42;border:1px solid #bcd9cc;padding:8px 12px;border-radius:9px;font-size:12px;margin:8px 2px}
 body.eb-simple #ebNotice[hidden]{display:none}
+
+
+/* Top-down bin layout with actual, editable divider sections. */
+body.eb-simple{padding-bottom:82px}
+body.eb-simple .eb-divider-toolbar{display:flex;gap:9px;justify-content:space-between;align-items:center;font-size:12px;color:#496276;margin:6px 0 12px}
+body.eb-simple .eb-divider-add{background:#e1f1e9;color:#17644c;white-space:nowrap;padding:9px;min-height:42px}
+body.eb-simple .eb-bin-shell{overflow-x:auto;overscroll-behavior-x:contain;border:7px solid #526779;border-radius:14px;background:#526779;margin:12px 0;box-shadow:inset 0 1px 7px #0002}
+body.eb-simple .eb-bin-top{display:grid;gap:5px;min-height:175px}
+body.eb-simple .eb-bin-section{background:#f1f6fa;min-width:0;padding:7px;display:flex;flex-direction:column;gap:8px;border-radius:5px;border:2px solid transparent}
+body.eb-simple .eb-bin-section.eb-bin-selected{border-color:#1c906a;background:#e8f6ee}
+body.eb-simple .eb-divider-name{display:flex;gap:2px;align-items:center;min-height:36px}
+body.eb-simple .eb-section-title{color:#1c3f56;background:transparent;font-weight:700;min-width:0;text-align:left;flex:1;font-size:13px;padding:5px 3px;overflow-wrap:anywhere}
+body.eb-simple .eb-icon-action{background:#dbe5ed;color:#38536a;padding:2px 6px;min-width:28px;min-height:30px;font-size:17px;flex:0 0 auto}
+body.eb-simple .eb-bin-empty{font-size:12px;color:#728597;text-align:center;margin:18px 0}
+body.eb-simple .eb-bin-item{display:flex;flex-direction:column;align-items:center;background:#fff;border:1px solid #d7e0ea;border-radius:9px;padding:6px;gap:4px}
+body.eb-simple .eb-bin-image{width:74px;height:62px;flex:0 0 auto;background:#f4f7f9;border:1px solid #e0e6ec;border-radius:7px;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;color:#6b7c8b;text-align:center}
+body.eb-simple .eb-bin-image img{max-width:100%;max-height:100%;object-fit:contain}
+body.eb-simple .eb-bin-item-name{background:transparent;color:#19384e;padding:3px 2px;text-align:center;font-size:12px;line-height:1.2;min-height:35px;overflow-wrap:anywhere;max-width:100%}
+body.eb-simple .eb-bin-adjust{display:flex;align-items:center;justify-content:center;gap:3px;width:100%}
+body.eb-simple .eb-count-step{border:0;border-radius:8px;background:#e1ebf2;color:#1b4861;min-width:38px;min-height:41px;padding:5px;font-size:20px;flex:0 0 38px}
+body.eb-simple .eb-qty{font-size:12px;text-align:center;min-width:30px;overflow-wrap:anywhere}
+body.eb-simple .eb-divider-actions{margin-top:auto;display:flex;flex-direction:column;gap:5px}
+body.eb-simple .eb-section-scan,body.eb-simple .eb-add-scanned{min-height:43px;color:white;font-size:12px;padding:7px 3px;background:#166d5a}
+body.eb-simple .eb-add-scanned{background:#2371a1}
+body.eb-simple .eb-scan-pending{color:#226b4e;font-weight:600;font-size:13px}
+body.eb-simple .eb-floating-scan{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));right:14px;z-index:91;min-height:57px;min-width:130px;border-radius:30px;background:#126b57;color:white;border:2px solid #fff;box-shadow:0 3px 14px #0005;font-weight:700}
+body.eb-simple.eb-scan-open .eb-floating-scan{display:none}
+body.eb-simple .eb-scan-sheet{position:fixed;inset:0;z-index:100;background:#15283d99;display:flex;align-items:flex-end;justify-content:center;padding:12px 7px max(10px,env(safe-area-inset-bottom))}
+body.eb-simple .eb-scan-sheet[hidden]{display:none!important}
+body.eb-simple .eb-scan-card{width:100%;max-width:700px;max-height:94dvh;overflow-y:auto;background:white;border-radius:16px;padding:11px;box-shadow:0 12px 40px #0005}
+body.eb-simple .eb-scan-header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 4px 7px}
+body.eb-simple .eb-scan-header strong{font-size:17px}
+body.eb-simple .eb-scan-close{background:#e4edf4;color:#30536a;border:0;min-height:40px}
+body.eb-simple .eb-scan-sheet .eb-search-card{display:block!important;margin:0;padding:9px!important;border:0;box-shadow:none}
+body.eb-simple .eb-scan-sheet .eb-search-card .row{flex-wrap:wrap}
+body.eb-simple .eb-scan-sheet #search{min-width:125px}
+body.eb-simple .eb-scan-sheet #scan{flex:0 0 auto}
+body.eb-simple .eb-scan-sheet #photo{display:inline-flex!important;flex:0 0 auto;min-height:48px;font-size:13px}
+body.eb-simple .eb-scan-sheet #camera{width:100%;max-height:290px;overflow:hidden}
+body.eb-simple .eb-scan-result{border-top:1px solid #e0e8ef;margin-top:8px;padding:12px 5px 5px;display:flex;flex-direction:column;gap:9px}
+body.eb-simple .eb-scan-result>button,body.eb-simple .eb-scan-suggestions button{background:#e5eff6;color:#245273}
+body.eb-simple .eb-scan-hint{color:#546d7f;font-size:13px;margin:0}
+body.eb-simple .eb-scan-target{font-size:13px;font-weight:700;color:#146647}
+body.eb-simple .eb-scanned-product{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:700}
+body.eb-simple .eb-scan-actions{display:flex;flex-wrap:wrap;gap:7px}
+body.eb-simple .eb-scan-actions input{width:80px;flex:0 0 80px}
+body.eb-simple .eb-scan-actions button{flex:1;min-height:48px;font-size:14px}
+body.eb-simple .eb-scan-actions .eb-add-scanned{background:#0e8063;color:white}
+body.eb-simple .eb-scan-actions .eb-remove-scanned{background:#f2e5e0;color:#9a3e2a}
+body.eb-simple .eb-scan-suggestions{display:flex;gap:6px;flex-wrap:wrap}
+body.eb-simple .eb-scan-suggestions button{min-height:40px}
+body.eb-simple .eb-clear-scan,body.eb-simple .eb-change-bin{background:transparent!important;color:#496780;font-size:13px;border:1px solid #dae3eb}
+@media(max-width:420px){body.eb-simple .eb-count-step{min-width:36px;flex-basis:36px}body.eb-simple .eb-qty{font-size:11px}}
