@@ -1,0 +1,18 @@
+{
+  "name": "Shop Inventory - Test Scanner (No Cloud Sync)",
+  "short_name": "Inventory Test",
+  "description": "Public test only: synthetic product catalogue, local browser counts and photos. Never use for live stock.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#f5f7fa",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
