@@ -640,7 +640,7 @@ function renderScanResult(){
   scanResult.append(supplierSearch(pendingCode));
   const actions=elt('div','eb-scan-actions');
   actions.append(btn('Choose bin',()=>{closeScan();mode='bins';chosen=null;sectionLocation=null;viewAs('map');paint();}));
-  actions.append(btn('Skip search · photograph & add item',()=>{
+  actions.append(btn('Skip supplier search · photograph & count unknown',()=>{
    if(!sectionLocation){scanNotice('Choose a bin/divider first.');return;}
    const unmatchedCode=pendingCode;
    closeScan();if(!chosen){chosen={type:'bin',id:sectionLocation.split('/')[0]};}
