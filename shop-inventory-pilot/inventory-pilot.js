@@ -96,7 +96,7 @@
     catch(e){message(e.message);}
   };
   const originalShow=show;
-  show=function(p){originalShow(p);selected=p;renderSelection();window.EBInventoryUI?.showItem();};
+  show=function(p){originalShow(p);selected=p;renderSelection();if(window.EBInventoryUI?.scanOpen?.())window.EBInventoryUI.onChosen(p);else window.EBInventoryUI?.showItem();};
   const originalLookup=lookup;
   let ambiguousLookup=false;
   lookup=function(value) {
@@ -413,8 +413,87 @@
   };
   // This small interface is used by the optional picture-like location map.
   // Keep stock writes through the existing guarded commit/update pathways.
+  function binSections(bin) {
+    if(!/^[A-L]-(0[1-9]|1[0-6])$/.test(bin))throw Error('Invalid bin');
+    const saved=s.binLayouts?.[bin]?.sections||[];
+    const sections=[],seen=new Set();
+    const put=(id,label)=>{
+      if(!id||seen.has(id)||!/^[a-z0-9_-]{1,24}$/i.test(id))return;
+      seen.add(id);sections.push({id,label:label||id,loc:bin+'/'+id});
+    };
+    saved.forEach(x=>put(x.id,x.label));
+    const keys=[...Object.keys(s.counts),...Object.keys(s.locations)];
+    keys.forEach(loc=>{
+      if(!loc.startsWith(bin+'/'))return;
+      const id=loc.slice(bin.length+1).split('/')[0];
+      put(id,id);
+    });
+    if(!sections.length)put('D1','Divider 1');
+    if(Object.values(s.counts[bin]||{}).some(n=>n>0))
+      sections.unshift({id:'',label:'Unsorted',loc:bin});
+    return sections;
+  }
+  function saveSections(t,bin,sections) {
+    t.binLayouts=t.binLayouts||{};
+    t.binLayouts[bin]={sections:sections.filter(x=>x.id).map(x=>({id:x.id,label:x.label}))};
+  }
   window.EBInventoryPilot = {
     getState:()=>s,
+    getProduct:sku=>find(sku),
+    getProducts:()=>[...PRODUCTS,...s.catalogue.filter(x=>!x.matchedTo)],
+    findCodeMatches:code=>{
+      const norm=v=>String(v||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+      const q=norm(code);if(!q)return [];
+      return [...PRODUCTS,...s.catalogue.filter(x=>!x.matchedTo)].filter(p=>
+        [p.sku,p.upc,p.manufacturer_part,p.barcode].some(v=>v&&norm(v)===q));
+    },
+    locationsFor:sku=>Object.keys(s.counts).filter(loc=>C.quantity(s,loc,sku)>0)
+      .sort((a,b)=>C.quantity(s,b,sku)-C.quantity(s,a,sku)),
+    adjustCount:(loc,sku,delta)=>{
+      loc=String(loc||'').trim();sku=String(sku||'').trim();
+      if(!loc||!find(sku)||!Number.isFinite(delta)||!delta)throw Error('Select a valid item, location and quantity');
+      const next=commit(t=>{
+        if(!t.locations[loc])t.locations[loc]={status:'inprogress'};
+        return C.update(t,delta>0?'ADD':'REMOVE',loc,sku,Math.abs(delta));
+      });
+      render();message((delta>0?'Added ':'Removed ')+Math.abs(delta)+' '+(find(sku)?.unit||'EA')+' · '+loc+'. Total '+next+'.');
+      return next;
+    },
+    getBinSections:binSections,
+    addBinDivider:bin=>{
+      const sections=binSections(bin).filter(x=>x.id),ids=new Set(sections.map(x=>x.id));
+      if(sections.length>=24)throw Error('Maximum 24 sections per bin for this layout');
+      let n=1;while(ids.has('D'+n))n++;
+      const item={id:'D'+n,label:'Divider '+n,loc:bin+'/D'+n};
+      commit(t=>saveSections(t,bin,[...sections,item]));
+      render();return item;
+    },
+    renameBinDivider:(bin,id,label)=>{
+      label=String(label||'').trim();
+      if(!label||label.length>30)throw Error('Name must be 1–30 characters');
+      const sections=binSections(bin).filter(x=>x.id);
+      if(!sections.some(x=>x.id===id))throw Error('Divider not found');
+      commit(t=>saveSections(t,bin,sections.map(x=>x.id===id?{...x,label}:x)));
+      render();
+    },
+    removeBinDivider:(bin,id)=>{
+      const sections=binSections(bin).filter(x=>x.id);
+      if(sections.length<=1)throw Error('Keep at least one section');
+      if(!sections.some(x=>x.id===id))throw Error('Divider not found');
+      const prefix=bin+'/'+id;
+      if(Object.entries(s.counts).some(([loc,items])=>
+        (loc===prefix||loc.startsWith(prefix+'/'))&&Object.values(items).some(n=>n>0)))
+        throw Error('Move or remove all counted items from this divider first');
+      commit(t=>{
+        for(const loc of Object.keys(t.locations))if(loc===prefix||loc.startsWith(prefix+'/'))delete t.locations[loc];
+        for(const loc of Object.keys(t.counts))if(loc===prefix||loc.startsWith(prefix+'/'))delete t.counts[loc];
+        if(t.lastLocation===prefix||String(t.lastLocation||'').startsWith(prefix+'/'))t.lastLocation=bin;
+        saveSections(t,bin,sections.filter(x=>x.id!==id));
+      });
+      if(working===prefix||working.startsWith(prefix+'/'))working=bin;
+      render();
+    },
+
     getWorking:()=>working,
     photoPreview:async sku=>{
       try{
