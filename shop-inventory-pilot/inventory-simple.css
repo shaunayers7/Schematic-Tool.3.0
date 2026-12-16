@@ -167,3 +167,70 @@ body.eb-simple .eb-clear-scan,body.eb-simple .eb-change-bin{background:transpare
 @media(max-width:420px){body.eb-simple .eb-count-step{min-width:36px;flex-basis:36px}body.eb-simple .eb-qty{font-size:11px}}
 
 body.eb-simple .eb-primary-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+
+/* Physical bin tray: rear edge at top, front at bottom, actual wall count shown. */
+body.eb-simple .eb-orientation-hint{margin:6px 0 7px;color:#60798d;font-size:12px}
+body.eb-simple .eb-divider-description{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px;color:#254f6b}
+body.eb-simple .eb-divider-description strong{font-size:14px}
+body.eb-simple .eb-divider-description small{font-size:12px}
+body.eb-simple .eb-divider-buttons{display:flex;align-items:center;gap:6px}
+body.eb-simple .eb-divider-minus{background:#f0f4f7;color:#31536d;border:1px solid #cbd9e4;min-width:42px;min-height:43px;padding:5px 9px;font-size:20px}
+body.eb-simple .eb-preview-toggle{background:transparent;color:#3b6d88;font-size:12px;border:0;padding:4px 2px;min-height:24px;text-decoration:underline}
+body.eb-simple .eb-bin-shell{display:flex;flex-direction:column;overflow:hidden;border:10px solid #4c6478;border-bottom-width:13px;border-radius:16px 16px 23px 23px;background:#4c6478;margin:12px 0 8px;box-shadow:0 10px 16px #253a4d36,inset 0 2px 8px #152f4244}
+body.eb-simple .eb-bin-back{height:20px;color:#dfecf2;text-align:center;font-size:10px;letter-spacing:1px;font-weight:700;line-height:17px}
+body.eb-simple .eb-bin-front{height:34px;background:#354f62;color:#eef7fc;border-radius:0 0 12px 12px;text-align:center;font-size:10px;font-weight:700;letter-spacing:1px;display:flex;align-items:center;justify-content:center;border-top:3px solid #7893a6;box-shadow:inset 0 -5px 3px #203b4b55}
+body.eb-simple .eb-bin-top{gap:0;min-height:255px;background:#859cad;box-shadow:inset 0 7px 13px #1c35474a}
+body.eb-simple .eb-bin-section{border:0;border-radius:0;min-width:0;min-height:255px;gap:6px;padding:8px 5px 10px;align-items:center;background:linear-gradient(160deg,#e1eaf0,#f3f7fa 66%,#e4edf2)}
+body.eb-simple .eb-bin-section:not(:last-child){border-right:8px solid #607c91;box-shadow:inset -3px 0 3px #263d4d25}
+body.eb-simple .eb-bin-section.eb-bin-selected{outline:3px solid #208f70;outline-offset:-3px;background:linear-gradient(#e0f3ea,#f0f8f4)}
+body.eb-simple .eb-divider-name{width:100%;min-width:0;gap:1px;align-items:start}
+body.eb-simple .eb-section-title{background:#d7e4ec;color:#23475f;font-size:12px;line-height:1.1;min-height:38px;overflow-wrap:anywhere;border:0;text-align:left;padding:5px 3px}
+body.eb-simple .eb-icon-action{background:#d7e4ec;min-height:36px;min-width:28px;padding:2px 5px}
+body.eb-simple .eb-bin-item{width:100%;min-width:0;border:1px solid #cddce6;box-shadow:0 2px 6px #2847611a;background:#fff;padding:6px 3px;gap:4px}
+body.eb-simple .eb-bin-image{width:min(100%,100px);height:78px;background:#f3f6f9;border-radius:7px}
+body.eb-simple .eb-part-illustration{width:88%;height:92%;max-width:96px;max-height:82px;display:block}
+body.eb-simple .eb-image-placeholder{border-style:dashed;border-color:#c2d3de;background:#f8fafc}
+body.eb-simple .eb-bin-item-name{border:0;min-height:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;background:none;font-size:12px;line-height:1.25;font-weight:650;padding:2px;max-width:100%}
+body.eb-simple .eb-bin-adjust{display:grid;grid-template-columns:1fr 1fr;gap:3px;align-items:center;justify-items:stretch}
+body.eb-simple .eb-bin-adjust .eb-qty{grid-column:1 / -1;grid-row:1;font-size:12px;white-space:normal}
+body.eb-simple .eb-bin-adjust .eb-count-step{min-width:0;min-height:36px;width:100%;padding:2px;background:#e1ecf3;font-size:20px}
+body.eb-simple .eb-bin-section .eb-section-scan,body.eb-simple .eb-bin-section .eb-add-scanned{width:100%;min-height:40px;margin-top:auto;padding:5px 1px;border-radius:9px;font-size:12px}
+body.eb-simple .eb-bin-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:6px;margin:7px 0;color:#667f90}
+body.eb-simple .eb-bin-empty .eb-bin-image{opacity:.55}
+body.eb-simple .eb-bin-example{border:1px dashed #8eb1c8;opacity:.86;box-shadow:none}
+body.eb-simple .eb-example-marker{font-size:9px;letter-spacing:.4px;color:#36708d;font-weight:800}
+body.eb-simple .eb-example-qty{color:#476b80;font-size:11px;text-align:center}
+body.eb-simple .eb-example-disclaimer{font-size:12px;color:#546d7b;font-weight:650;margin:6px 0 12px;padding:8px;border:1px dashed #bdcfdc;border-radius:7px}
+body.eb-simple .eb-legacy-items{background:#f3f6f9;padding:12px;margin-top:10px;border-radius:10px}
+body.eb-simple .eb-legacy-items .eb-bin-item{max-width:210px}
+body.eb-simple .eb-bin-shell[data-compartment-count="1"] .eb-bin-section{flex-direction:row;align-content:flex-start;align-items:flex-start;flex-wrap:wrap;column-gap:10px;row-gap:10px;padding:13px}
+body.eb-simple .eb-bin-shell[data-compartment-count="1"] .eb-divider-name{flex:0 0 100%}
+body.eb-simple .eb-bin-shell[data-compartment-count="1"] .eb-bin-item{width:calc(50% - 5px);flex:0 0 calc(50% - 5px);min-height:175px}
+body.eb-simple .eb-bin-shell[data-compartment-count="1"] .eb-bin-empty{flex:1 1 100%}
+body.eb-simple .eb-bin-shell[data-compartment-count="1"] .eb-section-scan,
+body.eb-simple .eb-bin-shell[data-compartment-count="1"] .eb-add-scanned{flex:1 1 100%;margin-top:auto}
+body.eb-simple .eb-bin-shell[data-compartment-count="1"] .eb-bin-item .eb-bin-image{width:90px;height:84px}
+body.eb-simple .eb-bin-shell[data-compartment-count="3"] .eb-bin-image,
+body.eb-simple .eb-bin-shell[data-compartment-count="4"] .eb-bin-image{height:58px}
+body.eb-simple .eb-bin-shell[data-compartment-count="3"] .eb-part-illustration,
+body.eb-simple .eb-bin-shell[data-compartment-count="4"] .eb-part-illustration{max-height:53px}
+body.eb-simple .eb-bin-shell[data-compartment-count="3"] .eb-bin-item-name,
+body.eb-simple .eb-bin-shell[data-compartment-count="4"] .eb-bin-item-name{font-size:10px}
+body.eb-simple .eb-bin-shell[data-compartment-count="3"] .eb-example-qty,
+body.eb-simple .eb-bin-shell[data-compartment-count="4"] .eb-example-qty{font-size:10px}
+body.eb-simple .vis-bin-mini{width:86%;height:13px;display:grid;gap:2px;border:2px solid #476179;background:#476179;border-radius:3px;margin:1px auto}
+body.eb-simple .vis-mini-section{display:block;background:#eff7f9;border-radius:1px}
+@media(max-width:430px){
+ body.eb-simple .eb-bin-section{padding:6px 3px;gap:5px}
+ body.eb-simple .eb-bin-section:not(:last-child){border-right-width:6px}
+ body.eb-simple .eb-bin-shell{border-left-width:7px;border-right-width:7px}
+ body.eb-simple .eb-divider-toolbar{gap:5px}
+ body.eb-simple .eb-divider-add{padding:6px;font-size:12px}
+ body.eb-simple .eb-bin-shell[data-compartment-count="4"] .eb-section-title{font-size:10px}
+ body.eb-simple .eb-bin-shell[data-compartment-count="4"] .eb-icon-action{min-width:23px;font-size:13px;padding:0}
+ body.eb-simple .eb-bin-shell[data-compartment-count="4"] .eb-bin-item{padding:4px 1px}
+ body.eb-simple .eb-bin-shell[data-compartment-count="4"] .eb-bin-adjust .eb-qty{font-size:10px}
+ body.eb-simple .eb-bin-shell[data-compartment-count="4"] .eb-bin-adjust .eb-count-step{min-height:31px;font-size:17px}
+ body.eb-simple .eb-bin-shell[data-compartment-count="4"] .eb-section-scan{font-size:10px}
+}
