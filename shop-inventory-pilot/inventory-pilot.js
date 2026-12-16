@@ -342,27 +342,22 @@
   }
   async function restoreLocationPhoto(loc) {
     const sku=locationPhotoSku(validPhotoLocation(loc));
+    const {current,previous}=await getLocationPhoto(loc);
+    if(!previous)return false;
     const db=await dbOpen();
     try{
-      return await new Promise((resolve,reject)=>{
+      await new Promise((resolve,reject)=>{
         const tx=db.transaction('photos','readwrite'),store=tx.objectStore('photos');
-        const prev=store.get(sku+'|1'),current=store.get(sku+'|0');
-        let oldCurrent=null,oldPrevious=null;
-        current.onsuccess=()=>{oldCurrent=current.result||null;};
-        prev.onsuccess=()=>{oldPrevious=prev.result||null;};
-        tx.oncomplete=()=>resolve(!!oldPrevious);
-        // Both requests resolve before writes are scheduled below.
-        prev.onsuccess=()=>{
-          oldPrevious=prev.result||null;
-          if(!oldPrevious)return;
-          // swap current and previous atomically to keep an undo path.
-          store.put({...oldPrevious,key:sku+'|0',slot:0});
-          if(current.result)store.put({...current.result,key:sku+'|1',slot:1});
-          else store.delete(sku+'|1');
-        };
+        // Both records are swapped in one write transaction, so an interrupted
+        // restore will not leave an empty reference photo.
+        store.put({...previous,key:sku+'|0',slot:0});
+        if(current)store.put({...current,key:sku+'|1',slot:1});
+        else store.delete(sku+'|1');
+        tx.oncomplete=resolve;
         tx.onerror=()=>reject(tx.error||Error('Could not restore previous photo'));
         tx.onabort=()=>reject(tx.error||Error('Photo restoration cancelled'));
       });
+      return true;
     } finally {db.close();}
   }
   async function deletePhoto(key){
