@@ -1,0 +1,174 @@
+/* Tappable shop rack map. Based on photo layout, without embedding the photo. */
+(()=>{
+'use strict';
+const api=window.EBInventoryPilot;if(!api)return;
+const $=id=>document.getElementById(id);
+const host=document.createElement('section');host.className='pilot-card vis-map';
+host.innerHTML=[
+'<div class="vis-head"><div><h2>Find your bin or shelf</h2><small>Tap a location to see its contents and counts.</small></div><span class="vis-reference">Shop layout</span></div>',
+'<div class="vis-mode" role="group"><button type="button" id="visBins" class="vis-active">Bins A–L</button><button type="button" id="visShelves">Shelves / levels</button></div>',
+'<div id="visBinControls"><div id="visRacks" class="vis-racks"></div><div id="visBinMap"></div></div>',
+'<div id="visShelfControls" hidden><div class="vis-shelf-controls"><label>Shelf<select id="visShelfNumber"></select></label><button id="visAddShelf">+ Shelf</button><button id="visAddLevel">+ Level</button><button id="visLessLevel">− Level</button><label class="vis-double"><input id="visDouble" type="checkbox">Double-sided</label></div><div id="visShelfMap"></div></div>',
+'<div class="vis-legend"><span><i class="vis-dot vis-unstarted"></i>Not counted</span><span><i class="vis-dot vis-progress"></i>Started</span><span><i class="vis-dot vis-complete"></i>Counted</span></div>',
+'<div id="visDetails" hidden></div><button id="visManualToggle" class="vis-advanced">Manual / other locations</button>'
+].join('');
+$('pilotTop').prepend(host);
+const manual=$('pilotKind').closest('.pilot-controls');if(manual)manual.style.display='none';
+const racks=[{start:1,color:'yellow'},{start:5,color:'blue'},{start:9,color:'yellow'},{start:13,color:'blue'}];
+let mode='bins',rack=0,shelf='17',chosen=null,manualOpen=false;
+const state=()=>api.getState();
+const elt=(tag,cl,txt)=>{const e=document.createElement(tag);if(cl)e.className=cl;if(txt!=null)e.textContent=txt;return e;};
+const btn=(title,fn,cl)=>{const b=elt('button',cl,title);b.type='button';b.addEventListener('click',fn);return b;};
+const product=sku=>state().catalogue.find(p=>p.sku===sku)||PRODUCTS.find(p=>p.sku===sku);
+function paths(prefix){
+ const s=state(),keys=new Set([...Object.keys(s.counts||{}),...Object.keys(s.locations||{})]);
+ return [...keys].filter(x=>x===prefix||x.startsWith(prefix+'/')).sort();
+}
+function summary(prefix){
+ const s=state(),keys=paths(prefix),skus=new Set();
+ for(const k of keys)for(const [sku,qty] of Object.entries(s.counts[k]||{}))if(qty>0)skus.add(sku);
+ const tagged=keys.filter(k=>s.locations[k]);
+ return {items:skus.size,keys,status:!tagged.length?'unstarted':tagged.every(k=>s.locations[k].status==='counted')?'complete':'progress'};
+}
+function work(loc){
+ try{api.useLocation(loc);paint();return true;}
+ catch(e){alert(e.message);return false;}
+}
+function drawBins(){
+ const cfg=racks[rack],tabs=$('visRacks');tabs.replaceChildren();
+ racks.forEach((r,i)=>tabs.append(btn((r.color==='yellow'?'Yellow ':'Blue ')+r.start+'–'+(r.start+3),()=>{rack=i;chosen=null;paint();},'vis-rack-tab '+(i===rack?'vis-picked':'')+' vis-'+r.color+'-tab')));
+ const grid=elt('div','vis-binwall');grid.setAttribute('aria-label','Rows A to L columns '+cfg.start+' through '+(cfg.start+3));
+ grid.append(elt('div','vis-corner'));
+ for(let c=cfg.start;c<cfg.start+4;c++)grid.append(elt('div','vis-col-label',String(c)));
+ for(const row of 'ABCDEFGHIJKL'){
+  grid.append(elt('div','vis-row-label',row));
+  for(let c=cfg.start;c<cfg.start+4;c++){
+   const id=row+'-'+String(c).padStart(2,'0'),info=summary(id);
+   const b=btn(row+c,()=>{chosen={type:'bin',id};paint();$('visDetails').scrollIntoView({block:'nearest'});},'vis-bin vis-'+cfg.color+(chosen?.id===id?' vis-selected':'')+(api.getWorking().startsWith(id)?' vis-current':''));
+   b.textContent='';
+   b.append(elt('strong','vis-bin-label',row+c),elt('small','vis-bin-qty',info.items?info.items+' types':'—'),elt('i','vis-dot vis-'+info.status));
+   b.setAttribute('aria-label','Bin '+id+', '+info.items+' item types, '+info.status);
+   grid.append(b);
+  }
+ }
+ const mount=$('visBinMap');mount.replaceChildren(grid,elt('p','vis-hint','A is the top row, L is the bottom. Each coloured tile is one bin.'));
+}
+const shelfDefaults={'17':5,'18':4,'19':5,'20':1,'21':1};
+function shelfCfg(){
+ const own=state().shelfConfigs?.[shelf]||{};
+ return {levels:own.levels||shelfDefaults[shelf]||1,doubleSided:!!own.doubleSided};
+}
+function shelfList(){
+ const ids=new Set(['17','18','19','20','21',...Object.keys(state().shelfConfigs||{})]);
+ Object.keys(state().counts||{}).forEach(k=>{const m=k.match(/^SHELF-(\d+)\//);if(m)ids.add(m[1]);});
+ return [...ids].sort((a,b)=>Number(a)-Number(b));
+}
+function drawShelves(){
+ const picker=$('visShelfNumber');picker.replaceChildren();
+ shelfList().forEach(n=>picker.add(new Option('Shelf '+n,n)));
+ picker.value=shelf;
+ const cfg=shelfCfg();$('visDouble').checked=cfg.doubleSided;
+ const map=$('visShelfMap');map.replaceChildren();
+ map.append(elt('p','vis-shelf-caption','Shelf '+shelf+' · '+cfg.levels+' levels'+(cfg.doubleSided?' · front and back':' · single-sided')));
+ const frame=elt('div','vis-shelf-frame'),header=elt('div','vis-shelf-row '+(cfg.doubleSided?'vis-double-row':'vis-single-row')+' vis-shelf-header');
+ header.append(elt('span','','Level'));
+ for(const side of cfg.doubleSided?['Front','Back']:['Storage'])header.append(elt('span','',side));
+ frame.append(header);
+ for(let lv=cfg.levels;lv>=1;lv--){
+  const row=elt('div','vis-shelf-row '+(cfg.doubleSided?'vis-double-row':'vis-single-row'));
+  row.append(elt('strong','vis-shelf-level',String(lv)));
+  for(const side of cfg.doubleSided?['FRONT','BACK']:['']){
+   const id='SHELF-'+shelf+'/LEVEL-'+lv+(side?'/'+side:'');
+   const info=summary(id);
+   const b=btn((side?side[0]+': ':'')+(info.items?info.items+' types':'Empty'),()=>{chosen={type:'shelf',id};paint();$('visDetails').scrollIntoView({block:'nearest'});},'vis-shelf-slot'+(chosen?.id===id?' vis-selected':'')+(api.getWorking().startsWith(id)?' vis-current':''));
+   b.append(elt('i','vis-dot vis-'+info.status));
+   b.setAttribute('aria-label',id+' '+info.items+' item types, '+info.status);
+   row.append(b);
+  }
+  frame.append(row);
+ }
+ map.append(frame);
+}
+function showDetail(){
+ const panel=$('visDetails');panel.replaceChildren();
+ if(!chosen){panel.hidden=true;return;}
+ panel.hidden=false;
+ const id=chosen.id,info=summary(id),s=state();
+ panel.append(elt('h3','',chosen.type==='bin'?'Bin '+id:'Shelf '+id.replaceAll('/',' · ')));
+ panel.append(elt('p','vis-detail-count',info.items+' different item types · '+info.status));
+ const used=info.keys.filter(k=>Object.values(s.counts[k]||{}).some(q=>q>0));
+ if(!used.length)panel.append(elt('p','vis-hint','Nothing counted here yet.'));
+ for(const k of used){
+  panel.append(elt('div','vis-section-head',k===id?'Whole location':k.slice(id.length+1)));
+  for(const [sku,qty] of Object.entries(s.counts[k]||{})){
+   if(qty<=0)continue;
+   const p=product(sku),name=p?(p.short_name||p.name||sku)+(p.size?' · '+p.size:''):sku;
+   const b=btn('',()=>{work(k);api.selectSku(sku);$('pilotSelectedPanel')?.scrollIntoView({block:'start'});},'vis-item');
+   if(p?.photo){
+    const img=elt('img','vis-item-photo');img.src=p.photo;img.alt='';
+    img.loading='lazy';b.append(img);
+   } else if(api.photoPreview){
+    api.photoPreview(sku).then(src=>{
+      if(src && b.isConnected){const img=elt('img','vis-item-photo');img.src=src;img.alt='';b.prepend(img);}
+    }).catch(()=>{});
+   }
+   b.append(elt('span','vis-item-name',name+(p?.needsMatch?' · Needs match':'')),elt('strong','vis-item-quantity',qty+' '+(p?.unit||'EA')));
+   panel.append(b);
+  }
+ }
+ const actions=elt('div','vis-actions');
+ actions.append(btn('Count / add in this location',()=>{if(work(id))$('search')?.scrollIntoView({block:'start'});},'vis-main-action'));
+ const sections=elt('div','vis-section-buttons');
+ if(chosen.type==='bin'){
+  sections.append(elt('span','','Dividers:'));
+  for(let n=1;n<=4;n++)sections.append(btn(String(n),()=>{if(work(id+'/D'+n))$('search')?.scrollIntoView({block:'start'});}));
+ }else sections.append(elt('span','','Shelf sections:'));
+ sections.append(btn('+',()=>{
+  const d=prompt('Name a divider / section (e.g. 5 or LEFT):');
+  if(d===null||!d.trim())return;
+  if(!/^[a-zA-Z0-9 _-]{1,20}$/.test(d.trim()))return alert('Use a short name without slashes.');
+  const code=id+'/'+(chosen.type==='bin'?'D':'')+d.trim().toUpperCase();
+  if(work(code))$('search')?.scrollIntoView({block:'start'});
+ }));
+ actions.append(sections);panel.append(actions);
+ panel.append(elt('p','vis-hint','Tap an item to edit its count. Each divider is counted separately.'));
+}
+function paint(){
+ $('visBins').classList.toggle('vis-active',mode==='bins');
+ $('visShelves').classList.toggle('vis-active',mode!=='bins');
+ $('visBinControls').hidden=mode!=='bins';
+ $('visShelfControls').hidden=mode==='bins';
+ if(mode==='bins')drawBins();else drawShelves();
+ showDetail();
+}
+$('visBins').onclick=()=>{mode='bins';chosen=null;paint();};
+$('visShelves').onclick=()=>{mode='shelves';chosen=null;paint();};
+$('visShelfNumber').onchange=()=>{shelf=$('visShelfNumber').value;chosen=null;paint();};
+$('visAddShelf').onclick=()=>{
+ const input=prompt('New shelf number (e.g. 22):');
+ if(input===null||!String(input).trim())return;
+ if(!/^[1-9]\d{0,2}$/.test(input.trim()))return alert('Enter a number from 1 to 999.');
+ shelf=String(Number(input.trim()));try{api.configureShelf(shelf,{levels:1,doubleSided:false});}
+ catch(e){alert(e.message);}chosen=null;paint();
+};
+$('visAddLevel').onclick=()=>{const cfg=shelfCfg();try{api.configureShelf(shelf,{...cfg,levels:cfg.levels+1});paint();}catch(e){alert(e.message);}};
+$('visLessLevel').onclick=()=>{
+ const cfg=shelfCfg();if(cfg.levels<=1)return;
+ if(!confirm('Remove the top level from this shelf view? Stock on it must be moved first.'))return;
+ try{api.configureShelf(shelf,{...cfg,levels:cfg.levels-1});paint();}catch(e){alert(e.message);}
+};
+$('visDouble').onchange=()=>{
+ const cfg=shelfCfg();const next=$('visDouble').checked;
+ if(cfg.doubleSided!==next){
+  const hadCount=Object.keys(state().counts||{}).some(k=>k.startsWith('SHELF-'+shelf+'/') && Object.values(state().counts[k]).some(q=>q>0));
+  if(hadCount){$('visDouble').checked=cfg.doubleSided;alert('Move the existing shelf stock into Front / Back locations before changing the shelf sides. This prevents hiding counted items.');return;}
+ }
+ try{api.configureShelf(shelf,{...cfg,doubleSided:next});paint();}catch(e){alert(e.message);}
+};
+$('visManualToggle').onclick=()=>{
+ manualOpen=!manualOpen;if(manual)manual.style.display=manualOpen?'grid':'none';
+ $('visManualToggle').textContent=manualOpen?'Hide manual location editor':'Manual / other locations';
+};
+window.addEventListener('eb-inventory-rendered',paint);
+paint();
+})();

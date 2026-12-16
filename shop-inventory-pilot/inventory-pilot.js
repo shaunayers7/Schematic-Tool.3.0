@@ -189,6 +189,8 @@
     const unmatched=s.catalogue.filter(p=>p.needsMatch).length;
     if(unmatched){const note=document.createElement('p');note.className='muted';note.textContent=unmatched+' provisional catalogue item(s) waiting for supplier matching.';list.append(note);}
     renderSelection();
+    if(typeof window.dispatchEvent==='function')
+      window.dispatchEvent(new Event('eb-inventory-rendered'));
   }
   function physicalCount(kind) {
     if(!working||!selected)return message('First choose a location and product.');
@@ -404,6 +406,57 @@
     download('EB-Parts-To-Match-'+new Date().toISOString().slice(0,10)+'.csv',
       [fields,...rows].map(r=>r.map(esc).join(',')).join('\r\n'),'text/csv;charset=utf-8');
     message('Exported '+rows.length+' provisional item(s) for supplier matching. Photos stay in the full JSON backup.');
+  };
+  // This small interface is used by the optional picture-like location map.
+  // Keep stock writes through the existing guarded commit/update pathways.
+  window.EBInventoryPilot = {
+    getState:()=>s,
+    getWorking:()=>working,
+    photoPreview:async sku=>{
+      try{
+        const related=[sku,...s.catalogue.filter(x=>x.matchedTo===sku).map(x=>x.sku)];
+        const shot=(await allPhotos()).find(x=>related.includes(x.sku));
+        return shot?.data||null;
+      }catch(_){return null;}
+    },
+    useLocation:loc=>{
+      loc=String(loc||'').trim();
+      if(!loc || loc.length>100)throw Error('Choose a valid location');
+      commit(t=>{t.lastLocation=loc;if(!t.locations[loc])t.locations[loc]={status:'inprogress'};});
+      working=loc;
+      const bin=loc.match(/^([A-L])-(0[1-9]|1[0-6])(?:\/D(.+))?$/);
+      const shelf=loc.match(/^SHELF-(\d+)\/LEVEL-(\d+)(?:\/(FRONT|BACK))?(?:\/(.+))?$/);
+      if(bin){
+        el('pilotKind').value='bin';el('pilotKind').onchange();
+        el('pilotRow').value=bin[1];el('pilotCol').value=String(Number(bin[2]));
+        el('pilotDivider').value=bin[3]||'';
+      } else if(shelf){
+        el('pilotKind').value='shelf';el('pilotKind').onchange();
+        el('pilotShelfNo').value=shelf[1];el('pilotLevel').value=shelf[2];
+        el('pilotSide').value=shelf[3]||'';el('pilotShelfSection').value=shelf[4]||'';
+      } else{
+        el('pilotKind').value='custom';el('pilotKind').onchange();el('pilotCustomName').value=loc;
+      }
+      render();message('Working in '+loc+'. Counts remain here until you change locations.');
+    },
+    selectSku:sku=>{
+      const p=find(sku);
+      if(!p)throw Error('Cannot find this product');
+      show(p);
+    },
+    configureShelf:(no,config)=>{
+      const id=String(no);
+      if(!/^\d{1,3}$/.test(id)||Number(id)<1)throw Error('Invalid shelf number');
+      const count=Number(config.levels);
+      if(!Number.isInteger(count)||count<1||count>20)throw Error('Shelves must have 1–20 levels');
+      const existing=Object.keys(s.counts).some(k=>{
+        const m=k.match(/^SHELF-(\d+)\/LEVEL-(\d+)(?:\/|$)/);
+        return m && m[1]===id && Number(m[2])>count && Object.values(s.counts[k]).some(q=>q>0);
+      });
+      if(existing)throw Error('Move items off higher levels before removing those levels');
+      commit(t=>{t.shelfConfigs=t.shelfConfigs||{};t.shelfConfigs[id]={levels:count,doubleSided:!!config.doubleSided};});
+      render();
+    }
   };
   // Old stock transaction controls remain in the untouched source for recovery,
   // but the pilot hides them to avoid mixing opening counts with IN/OUT movements.

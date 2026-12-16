@@ -9,3 +9,10 @@ In the search box, type TEST-EMT-050, TEST-EMT-075, or TEST-TAPE-001 to select a
 Original source lives in a separate private Electric Boyes iCloud project folder and was not changed by this deployment.
 
 No backend or login in this staging build. House Count files and database are untouched.
+
+
+## Visual map update (Dec 15)
+- A–L rows top-to-bottom, four bins per rack section; 1–4 yellow, 5–8 blue, 9–12 yellow, 13–16 blue (latter groups from prior planning, field confirmation pending). Reference photo was not uploaded.
+- Tap a coloured bin to browse its contents, then choose whole bin or a divider; counts remain distinct. Product photos appear if present.
+- Shelf view: shelves 17–21 (17=5 levels, 18=4, 19=5, 20/21 default 1 until configured), add level/shelf, and enable front/back double-sided view when appropriate.
+- Counts remain stored locally on this test browser; keep exports and do NOT enter shop production data.

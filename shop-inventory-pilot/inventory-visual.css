@@ -1,0 +1,62 @@
+/* Coloured bin wall based on shop photo, no photo is publicly embedded. */
+.vis-map{background:#fff;border:1px solid #d4dfe8;padding:12px}
+.vis-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.vis-head h2{margin:0;font-size:19px}
+.vis-reference{font-size:11px;padding:4px 7px;border:1px solid #dce4ee;border-radius:7px;color:#536478;white-space:nowrap}
+.vis-mode{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+.vis-mode button{background:#edf1f6}
+.vis-mode button.vis-active{background:#183b58;color:white}
+.vis-racks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:12px 0}
+.vis-rack-tab{min-height:44px;padding:5px 3px;font-size:11px;background:#f8f8f8;color:#1d2f47}
+.vis-rack-tab.vis-yellow-tab{border-bottom:5px solid #edcb00}
+.vis-rack-tab.vis-blue-tab{border-bottom:5px solid #2679db}
+.vis-rack-tab.vis-picked{background:#193b56;color:white;border-color:#193b56}
+.vis-binwall{display:grid;grid-template-columns:26px repeat(4,minmax(0,1fr));gap:4px;background:#35444e;border:5px solid #35444e;border-radius:6px;padding:4px 3px;box-shadow:0 4px 12px #1b32401c}
+.vis-corner,.vis-col-label,.vis-row-label{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.vis-col-label{font-size:13px;min-height:25px}
+.vis-row-label{font-size:12px}
+.vis-bin{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:47px;padding:5px 3px 3px;border:2px solid #111f2a44;border-radius:3px 3px 8px 8px;color:#152436;box-shadow:inset 0 -6px 0 #00000026}
+.vis-bin.vis-yellow{background:#f2db09;border-color:#c2a600}
+.vis-bin.vis-blue{background:#337fcf;border-color:#1b5e9e;color:#fff}
+.vis-bin-label{font-size:15px;line-height:17px}
+.vis-bin-qty{font-size:10px;line-height:14px;white-space:nowrap}
+.vis-bin .vis-dot{position:absolute;bottom:2px;right:3px;width:8px;height:8px;border:1px solid #3338}
+.vis-bin.vis-current,.vis-shelf-slot.vis-current{outline:3px solid #168466;outline-offset:-2px}
+.vis-bin.vis-selected,.vis-shelf-slot.vis-selected{outline:3px solid #1e2c39;outline-offset:-2px}
+.vis-legend{display:flex;gap:11px;flex-wrap:wrap;align-items:center;margin:12px 0;font-size:11px;color:#526376}
+.vis-legend span{display:flex;align-items:center;gap:4px}
+.vis-dot{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;border:1px solid #0003}
+.vis-dot.vis-unstarted{background:#9eabb5}
+.vis-dot.vis-progress{background:#efa72a}
+.vis-dot.vis-complete{background:#178a61}
+.vis-hint{font-size:12px;color:#637388;margin:10px 0}
+#visDetails{padding:12px;background:#f4f8fb;border:1px solid #dbe5ef;border-radius:10px;margin:10px 0}
+#visDetails h3{font-size:17px;margin:0 0 4px}
+.vis-detail-count{font-size:13px;margin:0 0 10px;color:#566981}
+.vis-section-head{font-weight:700;font-size:13px;border-bottom:1px solid #dae4ed;padding:8px 0 5px}
+.vis-item{display:flex;width:100%;align-items:center;justify-content:space-between;text-align:left;gap:12px;background:white;border:1px solid #dce4ec;border-radius:8px;margin:6px 0;padding:10px}
+.vis-item-name{font-size:13px;flex:1}
+.vis-item-quantity{font-size:13px;white-space:nowrap}
+.vis-actions{display:grid;gap:8px;margin-top:10px}
+.vis-main-action{background:#0e8065;color:#fff;border-color:#0e8065}
+.vis-section-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vis-section-buttons span{font-size:12px;color:#526579}
+.vis-section-buttons button{min-height:40px;min-width:43px;padding:7px}
+.vis-shelf-controls{display:flex;flex-wrap:wrap;align-items:end;gap:7px;margin:10px 0}
+.vis-shelf-controls>label:first-child{min-width:130px;flex:1}
+.vis-shelf-controls select{width:100%;min-height:42px}
+.vis-shelf-controls button{min-height:42px;font-size:13px;padding:7px}
+.vis-shelf-controls .vis-double{display:flex;align-items:center;gap:6px;width:100%;min-height:40px}
+.vis-shelf-controls .vis-double input{min-height:16px;width:20px;margin:0}
+.vis-shelf-caption{margin:9px 0;font-size:13px;font-weight:700}
+.vis-shelf-frame{border:7px solid #56616b;border-top-width:5px;background:#56616b;border-radius:6px;box-shadow:0 4px 12px #1b32401c}
+.vis-shelf-row{display:grid;align-items:stretch;gap:5px;margin:4px 0}
+.vis-double-row{grid-template-columns:34px 1fr 1fr}
+.vis-single-row{grid-template-columns:40px 1fr}
+.vis-shelf-header{color:white;font-size:12px;text-align:center}
+.vis-shelf-level{display:flex;align-items:center;justify-content:center;color:white}
+.vis-shelf-slot{display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;background:#e3ebf2;border:2px solid #b1bfca;border-bottom:5px solid #929fa9;border-radius:3px;min-height:62px;padding:8px;font-size:13px}
+.vis-shelf-slot .vis-dot{order:2}
+.vis-advanced{display:block;margin-top:5px;background:#edf3f7;color:#425c75;width:100%;font-size:13px}
+@media(max-width:430px){.vis-binwall{gap:3px;padding:3px 2px;grid-template-columns:21px repeat(4,minmax(0,1fr))}.vis-bin{min-height:44px}.vis-rack-tab{font-size:10px}}
+\n.vis-item-photo{width:42px;height:42px;object-fit:cover;background:#fff;border:1px solid #dde5ed;border-radius:5px;flex:none}\n
