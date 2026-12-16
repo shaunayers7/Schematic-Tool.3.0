@@ -256,12 +256,14 @@ function showDetail(){
   labels.append(elt('small','',' · '+sections.length+' compartment'+(sections.length===1?'':'s')));
   toolbar.append(labels);
   const buttons=elt('div','eb-divider-buttons');
-  buttons.append(btn('−',()=>{
+  const removeDivider=btn('−',()=>{
     const last=sections[sections.length-1];
     if(!last||sections.length<=1)return;
     try{api.removeBinDivider(id,last.id);if(sectionLocation===last.loc)sectionLocation=null;paint();}
     catch(e){alert('Cannot remove this divider while it contains stock. '+e.message);}
-  },'eb-divider-minus'));
+  },'eb-divider-minus');
+  removeDivider.disabled=sections.length<=1;
+  buttons.append(removeDivider);
   buttons.append(btn('+ Divider',()=>{
     try{const d=api.addBinDivider(id);sectionLocation=d.loc;paint();}
     catch(e){alert(e.message);}
@@ -276,7 +278,8 @@ function showDetail(){
   shell.dataset.compartmentCount=String(sections.length);
   shell.append(elt('div','eb-bin-back','BACK OF BIN'));
   const layout=elt('div','eb-bin-top');
-  layout.style.gridTemplateColumns='repeat('+sections.length+', minmax(0,1fr))';
+  layout.style.gridTemplateColumns='repeat('+sections.length+', minmax('+(sections.length>4?'88px':'0')+',1fr))';
+  if(sections.length>4)shell.classList.add('eb-many-dividers');
   for(let n=0;n<sections.length;n++){
    const sec=sections[n];
    const slot=elt('div','eb-bin-section'+(sectionLocation===sec.loc?' eb-bin-selected':''));
