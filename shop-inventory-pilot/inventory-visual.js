@@ -611,6 +611,21 @@ function handleScan(code){
  }
  pendingCode=raw;renderScanResult();
 }
+function supplierSearch(code,name=''){
+ const panel=elt('div','eb-supplier-search');
+ panel.append(elt('p','eb-scan-hint','Search supplier listings in a new tab, then return here to save the item. Supplier results are not imported automatically.'));
+ const field=document.createElement('input');field.type='search';field.value=code||name;field.placeholder='Barcode, manufacturer number or name';field.setAttribute('aria-label','Supplier search terms');panel.append(field);
+ if(code&&name){const useName=btn('Use product name instead',()=>{field.value=name;field.focus();});panel.append(useName);}
+ const actions=elt('div','eb-scan-actions');
+ for(const [label,domain] of [['Search Gescan','gescan.com'],['Search Home Hardware','homehardware.ca']]){
+  actions.append(btn(label,()=>{
+   const query=field.value.trim();if(!query){field.focus();return;}
+   const url='https://www.google.com/search?q='+encodeURIComponent('site:'+domain+' '+query);
+   const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.style.display='none';document.body.append(link);link.click();link.remove();
+  }));
+ }
+ panel.append(actions);return panel;
+}
 function renderScanResult(){
  if(!scanResult)return;
  scanResult.replaceChildren();
@@ -621,10 +636,11 @@ function renderScanResult(){
  }
  if(!pendingItem){
   scanResult.append(elt('strong','','Unknown barcode: '+pendingCode));
-  scanResult.append(elt('p','','Barcode not in our test catalogue. Save a provisional item in this bin: enter a name or package text, quantity, and take an item photo. We will keep the barcode for supplier matching later.'));
+  scanResult.append(elt('p','','Not in our catalogue. Add this item? Choose a supplier to look it up, or skip searching and save your own name, photo and quantity.'));
+  scanResult.append(supplierSearch(pendingCode));
   const actions=elt('div','eb-scan-actions');
   actions.append(btn('Choose bin',()=>{closeScan();mode='bins';chosen=null;sectionLocation=null;viewAs('map');paint();}));
-  actions.append(btn('Next: photograph & count unknown',()=>{
+  actions.append(btn('Skip supplier search · photograph & count unknown',()=>{
    if(!sectionLocation){scanNotice('Choose a bin/divider first.');return;}
    const unmatchedCode=pendingCode;
    closeScan();if(!chosen){chosen={type:'bin',id:sectionLocation.split('/')[0]};}
@@ -644,6 +660,8 @@ function renderScanResult(){
  card.append(photo);
  card.append(elt('div','', (p.short_name||p.name||p.sku)+(p.size?' · '+p.size:'')+' · '+(p.unit||'EA')));
  scanResult.append(card);
+ scanResult.append(elt('p','eb-scan-hint','Found in our catalogue. You can count it now, or look up supplier details below.'));
+ scanResult.append(supplierSearch(p.barcode||p.upc||$('search').value,p.short_name||p.name||''));
  const options=api.locationsFor(p.sku).slice(0,4);
  if(!sectionLocation){
   scanResult.append(elt('p','eb-scan-hint','Select a destination before changing stock.'));
