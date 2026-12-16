@@ -218,6 +218,12 @@ function photoTile(p){
 function productTile(loc,sku,qty,p){
  const item=elt('div','eb-bin-item');
  item.append(photoTile(p));
+ item.append(btn('Item photo',()=>{
+  if(work(loc)){
+   sectionLocation=loc;api.selectSku(sku);viewAs('action','item');
+   document.getElementById('pilotAttachPhoto')?.click();
+  }
+ },'eb-item-photo-button'));
  item.append(btn((p?.short_name||p?.name||sku)+(p?.size?' · '+p.size:''),()=>{
   if(work(loc)){sectionLocation=loc;api.selectSku(sku);viewAs('action','item');}
  },'eb-bin-item-name'));
@@ -320,7 +326,7 @@ function renderLocationMedia(parent,diagram,loc) {
  };
  camera.addEventListener('change',onFile);library.addEventListener('change',onFile);
  if(mode==='photo'){
-  diagram.hidden=true;
+  diagram.hidden=false;
   content.append(elt('p','eb-photo-loading','Loading location photo…'));
   read().then(showPhoto).catch(e=>{if(content.isConnected)status.textContent='Could not read location photo: '+e.message;});
  }else{
@@ -355,7 +361,7 @@ function showDetail(){
   diagram.append(elt('h3','eb-contents-heading','Bin '+id.replace('-','')+' · top view'));
   const toolbar=elt('div','eb-divider-toolbar');
   const labels=elt('div','eb-divider-description');
-  labels.append(elt('strong','',dividerCount+' physical divider'+(dividerCount===1?'':'s')));
+  labels.append(elt('strong','',dividerCount===0?'Open bin · no dividers':dividerCount+' physical divider'+(dividerCount===1?'':'s')));
   labels.append(elt('small','',' · '+sections.length+' compartment'+(sections.length===1?'':'s')));
   toolbar.append(labels);
   const buttons=elt('div','eb-divider-buttons');
@@ -372,11 +378,11 @@ function showDetail(){
     catch(e){alert(e.message);}
   },'eb-divider-add'));
   toolbar.append(buttons);diagram.append(toolbar);
-  diagram.append(elt('p','eb-orientation-hint','As in the physical yellow bins: metal dividers run left to right, making compartments from back (top) toward front (bottom).'));
+  diagram.append(elt('p','eb-orientation-hint',dividerCount===0?'This is one open bin. Scan as many different items into it as needed. Add a divider only when you physically install one.':'Physical dividers run left to right across the bin, separating back-to-front compartments.'));
   const previewAction=btn(showBinExamples?'Hide sample pictures':'Show sample pictures',()=>{
     showBinExamples=!showBinExamples;paint();
   },'eb-preview-toggle');
-  diagram.append(previewAction);
+  if(dividerCount>0)diagram.append(previewAction);
   const shell=elt('div','eb-bin-shell');
   shell.dataset.compartmentCount=String(sections.length);
   shell.append(elt('div','eb-bin-back','BACK OF BIN'));
@@ -402,7 +408,7 @@ function showDetail(){
    for(const [sku,qty] of items)slot.append(productTile(sec.loc,sku,qty,product(sku)));
    for(const [sku,qty] of legacy)slot.append(productTile(unsorted.loc,sku,qty,product(sku)));
    if(!items.length&&!legacy.length){
-    if(showBinExamples){
+    if(showBinExamples&&dividerCount>0){
      for(const sample of previewItems[n%previewItems.length]){
       slot.append(exampleTile(sample));
      }
@@ -412,7 +418,8 @@ function showDetail(){
      slot.append(empty);
     }
    }
-   slot.append(btn('Scan here',()=>{sectionLocation=sec.loc;openScan(true);},'eb-section-scan'));
+   slot.append(btn(sections.length===1?'Scan items into this bin':'Scan into this section',()=>{sectionLocation=sec.loc;openScan(true);},'eb-section-scan'));
+   if(sections.length===1)slot.append(elt('p','eb-scan-hint','Scan multiple different parts; each is added to this bin.'));
    if(pendingItem)slot.append(btn('+ Scanned item',()=>{
      sectionLocation=sec.loc;savePending(1);
    },'eb-add-scanned'));
