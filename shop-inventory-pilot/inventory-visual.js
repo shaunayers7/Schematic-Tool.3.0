@@ -663,7 +663,7 @@ window.EBInventoryUI={
  scanOpen:()=>scanOpen,
  onScanned:handleScan,
  prepareNewScan:()=>{
-  if((pendingItem||pendingCode)&&!confirm('Discard this unsaved scan and scan another barcode?'))return false;
+  // Scan Again is a deliberate reset of an unsaved result, never a stock write.
   pendingItem=null;pendingCode='';renderScanResult();return true;
  },
  onChosen:choosePendingProduct,
