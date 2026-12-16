@@ -19,47 +19,74 @@ function move(type){if(!current)return;const qty=Number($('qty').value);if(!Numb
 $('in').onclick=()=>move('IN');$('out').onclick=()=>move('OUT');
 $('export').onclick=()=>{const data={format:'electric-boyes-scanner-v1',exported:new Date().toISOString(),catalogueVersion:'V0.2.3 TEST',moves};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='EB-Shop-Stock-Backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $('import').onclick=()=>$('file').click();$('file').onchange=async e=>{try{const a=JSON.parse(await e.target.files[0].text());if(a.format!=='electric-boyes-scanner-v1'||!Array.isArray(a.moves)||a.moves.some(m=>!m.sku||!['IN','OUT'].includes(m.type)||!Number.isFinite(m.qty)||m.qty<=0))throw Error('Invalid backup');if(!confirm('Replace '+moves.length+' local movements with '+a.moves.length+' backup movements?'))return;moves=a.moves;localStorage.setItem('eb_shop_scanner_moves_v1',JSON.stringify(moves));renderLog();if(current)show(current)}catch(err){alert('Could not restore: '+err.message)}finally{e.target.value=''}};
-let scanner=null,scanning=false,starting=false,scanToken=0,scanHandled=false;
-function scanned(code){
- const raw=String(code||'').trim();if(!raw||scanHandled)return;
- scanHandled=true;$('search').value=raw;lookup(raw);
- text('status','Scanned '+raw+' — check product match below.');
- // The decoder can report a result before start() resolves.
- // Defer cleanup until startup has finished.
- if(!starting)void stopScanner();
+// Simple camera scanner restored from the verified 2026-12-15 standalone version.
+// One scan -> show the result -> release camera. Tap "Scan Again" for the next.
+// Keep the single start/stop path and launch from the actual user's tap.
+let scanner=null,scanning=false,starting=false,scanToken=0,scanHandled=false,scanValue='';
+function scanStatus(message){text('status',message);}
+function onBarcodeDecoded(code){
+ const raw=String(code||'').trim();
+ if(!raw||scanHandled)return false;
+ scanHandled=true;scanValue=raw;$('search').value=raw;
+ scanStatus('Barcode read: '+raw+'. Review the product or add it below.');
+ if(!starting)void stopScanner(true);
+ return true;
 }
-async function stopScanner(){
- scanToken++;
- const old=scanner;scanner=null;scanning=false;starting=false;
- $('scan').textContent='Scan Barcode';$('scan').disabled=false;
- if(old){try{await old.stop()}catch(e){}try{old.clear()}catch(e){}}
+function scanned(code){
+ if(!onBarcodeDecoded(code))return;
+ lookup(scanValue);
+}
+async function stopScanner(success=false){
+ const token=++scanToken,old=scanner;
+ scanner=null;scanning=false;starting=false;
+ $('scan').textContent=success?'Scan Again':'Scan Barcode';
+ $('scan').disabled=false;
+ if(old){
+  try{await old.stop()}catch(e){}
+  try{old.clear()}catch(e){}
+ }
  $('camera').style.display='none';
 }
-$('scan').onclick=async()=>{
+async function startScanner(){
  if(starting||scanning){await stopScanner();return}
- if(typeof Html5Qrcode==='undefined'){text('status','Scanner library missing. Reload the page.');return}
- if(!window.isSecureContext){text('status','Live camera needs HTTPS. Open this link directly in Safari.');return}
- const token=++scanToken;scanHandled=false;starting=true;
- $('scan').textContent='Starting…';$('scan').disabled=true;
+ if(typeof Html5Qrcode==='undefined'){
+  scanStatus('Scanner library missing. Reload this page in Safari.');return;
+ }
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){
+  scanStatus('Camera unavailable here. Open the app directly in Safari using HTTPS and allow Camera access.');return;
+ }
+ // Give the previous result a deliberate reset before scanning the next product.
+ // Clearing a pending selection does not affect recorded inventory.
+ if(window.EBInventoryUI?.scanOpen?.() && window.EBInventoryUI?.prepareNewScan?.()===false)return;
+ const token=++scanToken;scanHandled=false;scanValue='';starting=true;
+ $('scan').disabled=true;$('scan').textContent='Starting camera…';
  $('camera').style.display='block';
+ scanStatus('Opening camera…');
  try{
   const reader=new Html5Qrcode('camera',{verbose:false});scanner=reader;
-  await reader.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.min(280,Math.floor(w*.85)),height:Math.min(180,Math.floor(h*.65))}),aspectRatio:1.777778},scanned,()=>{});
-  if(token!==scanToken||scanHandled){
-   // A cancelled camera can finish starting after its stop attempt.
-   // Release that specific reader to avoid leaving the camera running.
+  // These settings match the scanner known to work standalone.
+  await reader.start({facingMode:'environment'},
+   {fps:10,qrbox:(w,h)=>({width:Math.min(280,Math.floor(w*.85)),height:Math.min(180,Math.floor(h*.65))}),aspectRatio:1.777778},
+   (code)=>{if(onBarcodeDecoded(code))window.EBInventoryUI?.scanOpen?.()?window.EBInventoryUI.onScanned(code):lookup(code)},
+   ()=>{});
+  if(token!==scanToken){
    if(scanner!==reader){try{await reader.stop()}catch(e){}try{reader.clear()}catch(e){}}
    else await stopScanner();
    return;
   }
-  starting=false;scanning=true;$('scan').disabled=false;
-  $('scan').textContent='Stop Camera';text('status','Point the rear camera at the barcode.');
+  if(scanHandled){await stopScanner(true);return}
+  starting=false;scanning=true;
+  $('scan').disabled=false;$('scan').textContent='Stop Camera';
+  scanStatus('Camera ready. Aim at a barcode.');
  }catch(e){
-  text('status','Camera could not start: '+(e.message||e)+'. Check Safari camera permission.');
+  scanStatus('Camera could not start: '+(e?.message||e)+'. Check Safari Camera permission, then try again.');
   await stopScanner();
  }
-};
+}
+$('scan').onclick=startScanner;
+window.EBStartScanner=startScanner;
 window.EBStopScanner=stopScanner;
+window.EBOnBarcodeDecoded=onBarcodeDecoded;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)void stopScanner()});
 window.addEventListener('pagehide',()=>{void stopScanner()});
 $('photo').onclick=()=>{$('photoInput').value='';$('photoInput').click()};
