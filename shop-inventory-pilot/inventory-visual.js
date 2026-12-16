@@ -39,6 +39,7 @@ function resumeLast(){
 }
 
 function viewAs(next,action='search'){
+ if(view==='action' && document.body.dataset.inventoryAction==='scan' && (next!=='action'||action!=='scan'))window.EBStopScanner?.();
  view=next;
  document.body.dataset.inventoryView=next;
  document.body.dataset.inventoryAction=action;
