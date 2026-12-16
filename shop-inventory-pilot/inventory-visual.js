@@ -28,6 +28,7 @@ const racks=[{start:1,color:'yellow'},{start:5,color:'blue'},{start:9,color:'yel
 let mode='bins',rack=0,shelf='17',chosen=null,manualOpen=false,shelfEditing=false,view='map';
 let sectionLocation=null,pendingItem=null,pendingCode='',scanOpen=false,scanSheet=null,scanResult=null;
 let showBinExamples=true; // UI-only examples; never written into inventory storage.
+const locationPhotoModes=new Map(); // per-session view; photos remain in IndexedDB
 const state=()=>api.getState();
 const elt=(tag,cl,txt)=>{const e=document.createElement(tag);if(cl)e.className=cl;if(txt!=null)e.textContent=txt;return e;};
 const btn=(title,fn,cl)=>{const b=elt('button',cl,title);b.type='button';b.addEventListener('click',fn);return b;};
@@ -236,6 +237,104 @@ function exampleTile(p){
  return item;
 }
 
+
+function nextBinId(loc){
+ const m=/^([A-L])-(0[1-9]|1[0-6])$/.exec(String(loc||''));
+ if(!m)return null;
+ const row=m[1],column=Number(m[2]),lastInRack=column%4===0;
+ if(!lastInRack)return row+'-'+String(column+1).padStart(2,'0');
+ if(row!=='L')return String.fromCharCode(row.charCodeAt(0)+1)+'-'+String(column-3).padStart(2,'0');
+ return column===16?null:'A-'+String(column+1).padStart(2,'0');
+}
+function renderLocationMedia(parent,diagram,loc) {
+ // Keeps the existing inventory diagram and stock operations independent of
+ // a photo; a location can be photographed before any products are identified.
+ const controls=elt('div','eb-location-photo-controls');
+ const mode=locationPhotoModes.get(loc)||'layout';
+ const choose=(name,next)=>{
+  const b=btn(name,()=>{locationPhotoModes.set(loc,next);paint();},'eb-location-mode'+(mode===next?' selected':''));
+  b.setAttribute('aria-pressed',String(mode===next));return b;
+ };
+ controls.append(choose('Photo','photo'),choose('Visual layout','layout'));
+ const camera=document.createElement('input'),library=document.createElement('input');
+ for(const inp of [camera,library]){
+  inp.type='file';inp.accept='image/*';inp.hidden=true;
+ }
+ camera.setAttribute('capture','environment');
+ const take=btn('Take photo',()=>{camera.value='';camera.click()},'eb-location-take');
+ const chooseFile=btn('From Photos',()=>{library.value='';library.click()},'eb-location-import');
+ controls.append(take,chooseFile);
+ if(nextBinId(loc)){
+  controls.append(btn('Next '+nextBinId(loc)+' ›',()=>{
+   const next=nextBinId(loc);
+   if(!next)return;
+   const nextColumn=Number(next.slice(2));
+   rack=Math.floor((nextColumn-1)/4);
+   chosen={type:'bin',id:next};sectionLocation=null;viewAs('location');paint();
+   $('visDetails').scrollIntoView({block:'start',behavior:'instant'});
+  },'eb-next-bin'));
+ }
+ parent.append(controls);
+ const status=elt('p','eb-location-photo-status','');
+ status.setAttribute('aria-live','polite');parent.append(status);
+ parent.append(camera,library);
+ const content=elt('div','eb-location-photo-content');
+ parent.append(content);
+ const read=()=>api.getLocationPhoto(loc);
+ const showPhoto=({current,previous})=>{
+  if(!content.isConnected||chosen?.id!==loc||locationPhotoModes.get(loc)!=='photo')return;
+  content.replaceChildren();
+  if(current){
+   const img=elt('img','eb-location-photo-image');
+   img.src=current.data;img.alt='Current reference photo of '+loc;
+   content.append(img);
+   const updated=elt('p','eb-photo-meta','Current photo · '+new Date(current.at).toLocaleString());
+   content.append(updated);
+   if(previous){
+    content.append(btn('Restore previous photo',async()=>{
+     if(!confirm('Restore the previous photo for '+loc+'? The current photo will be kept as the previous version.'))return;
+     try{
+      const ok=await api.restoreLocationPhoto(loc);
+      if(!ok)throw Error('No previous photo found');
+      locationPhotoModes.set(loc,'photo');paint();
+     }catch(e){status.textContent='Could not restore photo: '+e.message;}
+    },'eb-photo-restore'));
+   }
+  }else{
+   const empty=elt('div','eb-photo-placeholder');
+   empty.append(partArt(null),elt('strong','','No reference photo yet'),elt('span','','Take a picture of the whole open '+(loc.startsWith('SHELF-')?'shelf level':'bin')+'. Add part details later.'));
+   content.append(empty);
+  }
+  content.append(elt('p','eb-photo-local-note','Photos stay on this device/browser until exported with More → Full backup. Not shared with coworkers yet.'));
+ };
+ const onFile=async event=>{
+  const file=event.target.files?.[0];if(!file)return;
+  take.disabled=true;chooseFile.disabled=true;
+  status.textContent='Saving reference photo for '+loc+'…';
+  try {
+   await api.saveLocationPhoto(loc,file);
+   locationPhotoModes.set(loc,'photo');
+   if(chosen?.id===loc){paint();const msg=document.querySelector('.eb-location-photo-status');if(msg)msg.textContent='Photo saved in this browser. Export a full backup before clearing Safari.';}
+  }catch(e){status.textContent='Photo not saved: '+e.message;}
+  finally{take.disabled=false;chooseFile.disabled=false;}
+ };
+ camera.addEventListener('change',onFile);library.addEventListener('change',onFile);
+ if(mode==='photo'){
+  diagram.hidden=true;
+  content.append(elt('p','eb-photo-loading','Loading location photo…'));
+  read().then(showPhoto).catch(e=>{if(content.isConnected)status.textContent='Could not read location photo: '+e.message;});
+ }else{
+  diagram.hidden=false;
+  if(!locationPhotoModes.has(loc)){
+   read().then(({current})=>{
+    if(current&&parent.isConnected&&chosen?.id===loc&&!locationPhotoModes.has(loc)){
+     locationPhotoModes.set(loc,'photo');paint();
+    }
+   }).catch(e=>{if(parent.isConnected)status.textContent='Photo lookup unavailable: '+e.message;});
+  }
+ }
+}
+
 function showDetail(){
  const panel=$('visDetails');panel.replaceChildren();
  if(!chosen){panel.hidden=true;return;}
@@ -245,12 +344,15 @@ function showDetail(){
  nav.append(btn('← All locations',()=>{chosen=null;viewAs('map');paint();window.scrollTo?.({top:0,behavior:'instant'});},'eb-back'));
  nav.append(elt('strong','eb-active-location',locationTitle()));
  panel.append(nav);
+ const media=elt('div','eb-location-media'),diagram=elt('div','eb-location-diagram');
+ panel.append(media,diagram);
+ renderLocationMedia(media,diagram,id);
  if(chosen.type==='bin'){
   const allSections=api.getBinSections(id);
   const sections=allSections.filter(x=>x.id);
   const unsorted=allSections.find(x=>!x.id);
   const dividerCount=Math.max(0,sections.length-1);
-  panel.append(elt('h3','eb-contents-heading','Bin '+id.replace('-','')+' · top view'));
+  diagram.append(elt('h3','eb-contents-heading','Bin '+id.replace('-','')+' · top view'));
   const toolbar=elt('div','eb-divider-toolbar');
   const labels=elt('div','eb-divider-description');
   labels.append(elt('strong','',dividerCount+' physical divider'+(dividerCount===1?'':'s')));
@@ -269,12 +371,12 @@ function showDetail(){
     try{const d=api.addBinDivider(id);sectionLocation=d.loc;paint();}
     catch(e){alert(e.message);}
   },'eb-divider-add'));
-  toolbar.append(buttons);panel.append(toolbar);
-  panel.append(elt('p','eb-orientation-hint','As in the physical yellow bins: metal dividers run left to right, making compartments from back (top) toward front (bottom).'));
+  toolbar.append(buttons);diagram.append(toolbar);
+  diagram.append(elt('p','eb-orientation-hint','As in the physical yellow bins: metal dividers run left to right, making compartments from back (top) toward front (bottom).'));
   const previewAction=btn(showBinExamples?'Hide sample pictures':'Show sample pictures',()=>{
     showBinExamples=!showBinExamples;paint();
   },'eb-preview-toggle');
-  panel.append(previewAction);
+  diagram.append(previewAction);
   const shell=elt('div','eb-bin-shell');
   shell.dataset.compartmentCount=String(sections.length);
   shell.append(elt('div','eb-bin-back','BACK OF BIN'));
@@ -321,33 +423,33 @@ function showDetail(){
   }
   shell.append(layout);
   shell.append(elt('div','eb-bin-front','FRONT · CLOSEST TO YOU'));
-  panel.append(shell);
+  diagram.append(shell);
   if(showBinExamples&&sections.some(sec=>!Object.values(s.counts[sec.loc]||{}).some(q=>q>0)))
-   panel.append(elt('p','eb-example-disclaimer','EXAMPLE pictures and quantities are previews only. They are not saved inventory.'));
+   diagram.append(elt('p','eb-example-disclaimer','EXAMPLE pictures and quantities are previews only. They are not saved inventory.'));
   if(unsorted&&sections.length>1){
    const old=elt('div','eb-legacy-items');
    old.append(elt('strong','','Previously counted without a divider'));
    old.append(elt('p','vis-hint','These parts have not been assigned to a section; their existing records are preserved.'));
    for(const [sku,qty] of Object.entries(s.counts[unsorted.loc]||{}))
     if(qty>0)old.append(productTile(unsorted.loc,sku,qty,product(sku)));
-   panel.append(old);
+   diagram.append(old);
   }
-  if(pendingItem)panel.append(elt('p','eb-scan-pending','Scanned: '+(pendingItem.short_name||pendingItem.name||pendingItem.sku)+' · Choose a compartment and tap + Scanned item.'));
-  if(pendingCode)panel.append(elt('p','eb-scan-pending','Unknown barcode: '+pendingCode+' · Choose a compartment and tap + New scanned part.'));
+  if(pendingItem)diagram.append(elt('p','eb-scan-pending','Scanned: '+(pendingItem.short_name||pendingItem.name||pendingItem.sku)+' · Choose a compartment and tap + Scanned item.'));
+  if(pendingCode)diagram.append(elt('p','eb-scan-pending','Unknown barcode: '+pendingCode+' · Choose a compartment and tap + New scanned part.'));
  }else{
-  panel.append(elt('h3','eb-contents-heading','Contents'));
-  panel.append(elt('p','vis-detail-count',info.items+' different item types · '+info.status));
+  diagram.append(elt('h3','eb-contents-heading','Contents'));
+  diagram.append(elt('p','vis-detail-count',info.items+' different item types · '+info.status));
   const used=info.keys.filter(k=>Object.values(s.counts[k]||{}).some(q=>q>0));
-  if(!used.length)panel.append(elt('p','vis-hint','Nothing counted here yet.'));
+  if(!used.length)diagram.append(elt('p','vis-hint','Nothing counted here yet.'));
   for(const k of used){
-   panel.append(elt('div','vis-section-head',k===id?'Whole location':k.slice(id.length+1)));
+   diagram.append(elt('div','vis-section-head',k===id?'Whole location':k.slice(id.length+1)));
    for(const [sku,qty] of Object.entries(s.counts[k]||{})){
     if(qty<=0)continue;
     const p=product(sku),name=p?(p.short_name||p.name||sku)+(p.size?' · '+p.size:''):sku;
     const b=btn(name+' · '+qty+' '+(p?.unit||'EA'),()=>{
       if(work(k)){sectionLocation=k;api.selectSku(sku);viewAs('action','item');}
     },'vis-item');
-    panel.append(b);
+    diagram.append(b);
    }
   }
  }
@@ -376,8 +478,8 @@ function showDetail(){
   }));
   actions.append(sections);
  }
- panel.append(actions);
- panel.append(elt('p','vis-hint','Tap an item to edit its count. Each divider is counted separately.'));
+ diagram.append(actions);
+ diagram.append(elt('p','vis-hint','Tap an item to edit its count. Each divider is counted separately.'));
 }
 function paint(){
  resumeLast();
