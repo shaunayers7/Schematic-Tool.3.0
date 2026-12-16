@@ -33,6 +33,7 @@ const state=()=>api.getState();
 const elt=(tag,cl,txt)=>{const e=document.createElement(tag);if(cl)e.className=cl;if(txt!=null)e.textContent=txt;return e;};
 const btn=(title,fn,cl)=>{const b=elt('button',cl,title);b.type='button';b.addEventListener('click',fn);return b;};
 const product=sku=>state().catalogue.find(p=>p.sku===sku)||PRODUCTS.find(p=>p.sku===sku);
+const readableLocation=loc=>String(loc||'').replace(/^([A-L])-0?(\d{1,2})(?:\/D(.+))?$/,(_,row,col,section)=>'Bin '+row+Number(col)+(section?' · Section '+section:''));
 const locationTitle=()=>chosen?(chosen.type==='bin'?'Bin '+chosen.id:chosen.id.replaceAll('/',' · ')):'Choose a location';
 function resumeLast(){
  const loc=api.getWorking();
@@ -565,7 +566,7 @@ function openScan(camera){
   if(!sectionLocation&&sections.length===1)sectionLocation=sections[0].loc;
  }
  if(!sectionLocation&&chosen?.type==='shelf')sectionLocation=chosen.id;
- scanOpen=true;scanSheet.hidden=false;document.body.classList.add('eb-scan-open');
+ scanOpen=true;scanSheet.hidden=false;scanSheet.removeAttribute('aria-hidden');document.body.classList.add('eb-scan-open');
  renderScanResult();
  // Start directly in the user's tap, not through a synthetic button click.
  // Safari camera authorization can reject programmatic .click() launches.
@@ -574,7 +575,7 @@ function openScan(camera){
 }
 function closeScan(){
  scanOpen=false;document.body.classList.remove('eb-scan-open');
- if(scanSheet)scanSheet.hidden=true;
+ if(scanSheet){scanSheet.hidden=true;scanSheet.setAttribute('aria-hidden','true');}
  void window.EBStopScanner?.();
 }
 function savePending(sign){
@@ -589,7 +590,7 @@ function savePending(sign){
   pendingItem=null;pendingCode='';
   $('search').value='';$('results').replaceChildren();
   renderScanResult();
-  scanNotice((sign>0?'Added ':'Removed ')+qty+' · '+(saved.short_name||saved.name||saved.sku)+' · '+sectionLocation+'. Scan the next part.');
+  scanNotice((sign>0?'Added ':'Removed ')+qty+' · '+(saved.short_name||saved.name||saved.sku)+' · '+readableLocation(sectionLocation)+'. Scan the next part.');
  }catch(e){scanNotice('Not saved: '+e.message);}
 }
 function choosePendingProduct(p){
@@ -615,7 +616,7 @@ function renderScanResult(){
  scanResult.replaceChildren();
  if(!pendingItem&&!pendingCode){
   scanResult.append(elt('p','eb-scan-hint','Scan a barcode, search the catalogue, or take a barcode photo.'));
-  if(sectionLocation)scanResult.append(elt('p','eb-scan-target','Bin destination: '+sectionLocation));
+  if(sectionLocation)scanResult.append(elt('p','eb-scan-target','Destination: '+readableLocation(sectionLocation)));
   return;
  }
  if(!pendingItem){
@@ -654,7 +655,7 @@ function renderScanResult(){
   }
   scanResult.append(btn('Pick bin visually',()=>{closeScan();mode='bins';chosen=null;sectionLocation=null;viewAs('map');paint();}));
  }else{
-  const title=elt('div','eb-scan-target','Selected: '+sectionLocation+' · currently '+(state().counts[sectionLocation]?.[p.sku]||0)+' '+(p.unit||'EA'));
+  const title=elt('div','eb-scan-target','Selected: '+readableLocation(sectionLocation)+' · currently '+(state().counts[sectionLocation]?.[p.sku]||0)+' '+(p.unit||'EA'));
   scanResult.append(title);
   scanResult.append(btn('Choose another bin',()=>{closeScan();mode='bins';chosen=null;sectionLocation=null;viewAs('map');paint();},'eb-change-bin'));
  }
@@ -664,7 +665,8 @@ function renderScanResult(){
  controls.append(btn('+ Add',()=>savePending(1),'eb-add-scanned'));
  controls.append(btn('− Remove',()=>savePending(-1),'eb-remove-scanned'));
  scanResult.append(controls);
- scanResult.append(btn('Clear scan',()=>{pendingItem=null;renderScanResult();},'eb-clear-scan'));
+ scanResult.append(btn('Scan next item',()=>{pendingItem=null;pendingCode='';$('search').value='';renderScanResult();openScan(true);},'eb-clear-scan'));
+ scanResult.append(btn('Done · back to bin',closeScan,'eb-scan-done'));
 }
 function initScanDock(){
  const toggle=btn('▣ Scan',()=>openScan(true),'eb-floating-scan');
@@ -672,10 +674,12 @@ function initScanDock(){
  scanSheet=elt('div','eb-scan-sheet');scanSheet.id='ebScanSheet';scanSheet.hidden=true;
  const card=elt('div','eb-scan-card');
  const head=elt('div','eb-scan-header');
- head.append(elt('strong','','Scan / search catalogue'),btn('Close',closeScan,'eb-scan-close'));
+ head.append(elt('strong','','Scan / search catalogue'),btn('Close ✕',closeScan,'eb-scan-close'));
  card.append(head);
  const search=$('search').closest('section');
  card.append(search);
+ scanSheet.addEventListener('click',e=>{if(e.target===scanSheet)closeScan();});
+ document.addEventListener('keydown',e=>{if(scanOpen&&e.key==='Escape')closeScan();});
  scanResult=elt('div','eb-scan-result');scanResult.id='ebScanResult';
  card.append(scanResult);scanSheet.append(card);document.body.append(scanSheet);
  renderScanResult();
