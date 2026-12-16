@@ -208,10 +208,14 @@ function showDetail(){
    if(pendingItem)bottom.append(btn('+ Scanned item',()=>{
     sectionLocation=sec.loc;savePending(1);
    },'eb-add-scanned'));
+   if(pendingCode)bottom.append(btn('+ New scanned part',()=>{
+    sectionLocation=sec.loc;closeScan();startAction('add',sec.loc);
+   },'eb-add-scanned'));
    slot.append(bottom);layout.append(slot);
   }
   shell.append(layout);panel.append(shell);
   if(pendingItem)panel.append(elt('p','eb-scan-pending','Scanned: '+(pendingItem.short_name||pendingItem.name||pendingItem.sku)+' · Choose a divider and tap + Scanned item.'));
+  if(pendingCode)panel.append(elt('p','eb-scan-pending','Unknown barcode: '+pendingCode+' · Choose a divider and tap + New scanned part.'));
  }else{
   panel.append(elt('h3','eb-contents-heading','Contents'));
   panel.append(elt('p','vis-detail-count',info.items+' different item types · '+info.status));
@@ -437,6 +441,7 @@ window.EBInventoryUI={
  scanOpen:()=>scanOpen,
  onScanned:handleScan,
  onChosen:choosePendingProduct,
+ onAdded:()=>{pendingCode='';pendingItem=null;renderScanResult();},
  showAdd:()=>{viewAs('action','add');$('pilotNewForm').hidden=false;},
  showSearch:()=>startAction('search'),
  showItem:()=>viewAs('action','item'),
