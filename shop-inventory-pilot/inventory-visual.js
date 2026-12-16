@@ -261,14 +261,16 @@ function renderLocationMedia(parent,diagram,loc) {
   const b=btn(name,()=>{locationPhotoModes.set(loc,next);paint();},'eb-location-mode'+(mode===next?' selected':''));
   b.setAttribute('aria-pressed',String(mode===next));return b;
  };
- controls.append(choose('Photo','photo'),choose('Visual layout','layout'));
+ controls.append(elt('h3','eb-step-title','1 · Photograph the whole '+(loc.startsWith('SHELF-')?'shelf level':'bin')));
+ controls.append(elt('p','eb-step-help','Take one picture showing everything inside. Replace it after reorganizing if needed.'));
+ locationPhotoModes.set(loc,'photo');
  const camera=document.createElement('input'),library=document.createElement('input');
  for(const inp of [camera,library]){
   inp.type='file';inp.accept='image/*';inp.hidden=true;
  }
  camera.setAttribute('capture','environment');
- const take=btn('Take photo',()=>{camera.value='';camera.click()},'eb-location-take');
- const chooseFile=btn('From Photos',()=>{library.value='';library.click()},'eb-location-import');
+ const take=btn('Take photo of whole '+(loc.startsWith('SHELF-')?'shelf level':'bin'),()=>{camera.value='';camera.click()},'eb-location-take');
+ const chooseFile=btn('Use existing picture',()=>{library.value='';library.click()},'eb-location-import');
  controls.append(take,chooseFile);
  if(nextBinId(loc)){
   controls.append(btn('Next '+nextBinId(loc)+' ›',()=>{
@@ -358,7 +360,13 @@ function showDetail(){
   const sections=allSections.filter(x=>x.id);
   const unsorted=allSections.find(x=>!x.id);
   const dividerCount=Math.max(0,sections.length-1);
-  diagram.append(elt('h3','eb-contents-heading','Bin '+id.replace('-','')+' · top view'));
+  diagram.append(elt('h3','eb-contents-heading','2 · Scan or add items'));
+  const workflow=elt('div','eb-workflow-actions');
+  workflow.append(elt('p','eb-step-help','Scan a product, enter its quantity, save it, then scan the next. For breakers without a barcode, enter the type and quantity manually.'));
+  workflow.append(btn('Scan barcode',()=>{sectionLocation=sections.length===1?sections[0].loc:sectionLocation;openScan(true);},'eb-workflow-scan'));
+  workflow.append(btn('Add item without barcode',()=>{sectionLocation=sections.length===1?sections[0].loc:sectionLocation;startAction('add',sectionLocation);},'eb-workflow-manual'));
+  diagram.append(workflow);
+  diagram.append(elt('h3','eb-contents-heading','3 · Items in '+id.replace('-','')));
   const toolbar=elt('div','eb-divider-toolbar');
   const labels=elt('div','eb-divider-description');
   labels.append(elt('strong','',dividerCount===0?'Open bin · no dividers':dividerCount+' physical divider'+(dividerCount===1?'':'s')));
@@ -377,7 +385,10 @@ function showDetail(){
     try{const d=api.addBinDivider(id);sectionLocation=d.loc;paint();}
     catch(e){alert(e.message);}
   },'eb-divider-add'));
-  toolbar.append(buttons);diagram.append(toolbar);
+  const dividerSettings=elt('details','eb-divider-settings');
+  dividerSettings.append(elt('summary','','Adjust physical dividers (optional)'));
+  dividerSettings.append(buttons);
+  toolbar.append(dividerSettings);diagram.append(toolbar);
   diagram.append(elt('p','eb-orientation-hint',dividerCount===0?'This is one open bin. Scan as many different items into it as needed. Add a divider only when you physically install one.':'Physical dividers run left to right across the bin, separating back-to-front compartments.'));
   const previewAction=btn(showBinExamples?'Hide sample pictures':'Show sample pictures',()=>{
     showBinExamples=!showBinExamples;paint();
@@ -418,8 +429,8 @@ function showDetail(){
      slot.append(empty);
     }
    }
-   slot.append(btn(sections.length===1?'Scan items into this bin':'Scan into this section',()=>{sectionLocation=sec.loc;openScan(true);},'eb-section-scan'));
-   if(sections.length===1)slot.append(elt('p','eb-scan-hint','Scan multiple different parts; each is added to this bin.'));
+   if(sections.length>1)slot.append(btn('Scan into this section',()=>{sectionLocation=sec.loc;openScan(true);},'eb-section-scan'));
+   // One prominent scanner button in step 2 avoids duplicate controls.
    if(pendingItem)slot.append(btn('+ Scanned item',()=>{
      sectionLocation=sec.loc;savePending(1);
    },'eb-add-scanned'));
@@ -431,7 +442,7 @@ function showDetail(){
   shell.append(layout);
   shell.append(elt('div','eb-bin-front','FRONT · CLOSEST TO YOU'));
   diagram.append(shell);
-  if(showBinExamples&&sections.some(sec=>!Object.values(s.counts[sec.loc]||{}).some(q=>q>0)))
+  if(showBinExamples&&dividerCount>0&&sections.some(sec=>!Object.values(s.counts[sec.loc]||{}).some(q=>q>0)))
    diagram.append(elt('p','eb-example-disclaimer','EXAMPLE pictures and quantities are previews only. They are not saved inventory.'));
   if(unsorted&&sections.length>1){
    const old=elt('div','eb-legacy-items');
