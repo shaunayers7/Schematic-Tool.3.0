@@ -614,7 +614,8 @@ function handleScan(code){
 function supplierSearch(code,name=''){
  const panel=elt('div','eb-supplier-search');
  panel.append(elt('p','eb-scan-hint','Search supplier listings in a new tab, then return here to save the item. Supplier results are not imported automatically.'));
- const field=document.createElement('input');field.type='search';field.value=[code,name].filter(Boolean).join(' ');field.placeholder='Barcode, manufacturer number or name';field.setAttribute('aria-label','Supplier search terms');panel.append(field);
+ const field=document.createElement('input');field.type='search';field.value=code||name;field.placeholder='Barcode, manufacturer number or name';field.setAttribute('aria-label','Supplier search terms');panel.append(field);
+ if(code&&name){const useName=btn('Use product name instead',()=>{field.value=name;field.focus();});panel.append(useName);}
  const actions=elt('div','eb-scan-actions');
  for(const [label,domain] of [['Search Gescan','gescan.com'],['Search Home Hardware','homehardware.ca']]){
   actions.append(btn(label,()=>{
