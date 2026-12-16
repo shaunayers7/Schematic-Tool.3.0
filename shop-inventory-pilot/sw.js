@@ -1,5 +1,5 @@
 /* Pilot SW uses its own cache namespace and only handles requests inside its scope. */
-const CACHE='eb-inventory-pilot-v12';
+const CACHE='eb-inventory-pilot-v13';
 const CORE=['./index.html','./inventory-core.js','./inventory-pilot.js','./inventory-visual.js','./inventory-visual.css','./inventory-simple.css','./inventory-pilot.css','./html5-qrcode.min.js','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('eb-inventory-pilot-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

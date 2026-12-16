@@ -32,9 +32,9 @@
     '<section class="pilot-card"><h2>2. Scan, search or add</h2>',
     '<p class="muted">Use the scanner and search below, or add an item without a barcode. Count each different size separately.</p>',
     '<button id="pilotAddUnknown" class="primary" type="button">+ Add item / unknown part</button><p class="muted">Count packaged and loose parts consistently. Automatic pieces-per-bag conversion is not yet available.</p>',
-    '<form id="pilotNewForm" hidden><div class="eb-add-fields"><label>Part<input id="pilotNewName" placeholder="e.g. EMT connector"></label><label>Size<input id="pilotNewSize" placeholder="e.g. 3/4 inch"></label><label>Quantity<input id="pilotNewQty" type="number" min="0" step="any" value="1" required></label></div>',
+    '<form id="pilotNewForm" hidden><p class="muted"><strong>Unmatched item · save now, identify later.</strong> Photograph the part and any writing on its packaging (for example DBR/Y-6), then enter a short description and quantity. Supplier matching is a separate step and is not automatic yet.</p><div class="eb-add-fields"><label>Part<input id="pilotNewName" placeholder="e.g. EMT connector"></label><label>Size<input id="pilotNewSize" placeholder="e.g. 3/4 inch"></label><label>Quantity<input id="pilotNewQty" type="number" min="0" step="any" value="1" required></label></div>',
     '<details id="pilotExtraDetails"><summary>Barcode, unit & notes (optional)</summary><div class="pilot-grid"><label>Barcode<input id="pilotNewBarcode"></label><label>Unit<select id="pilotNewUnit"><option>EA</option><option>BOX</option><option>BAG</option><option>M</option><option>ROLL</option><option>PK</option></select></label><label>Notes / packaging<input id="pilotNewNotes" placeholder="Extra details"></label></div></details>',
-    '<div class="pilot-actions"><button id="pilotNewPhotoButton" type="button">Take item photo</button><span id="pilotPendingPhotos" class="muted">0 photos</span></div>',
+    '<div class="pilot-actions"><button id="pilotNewPhotoButton" type="button">Photograph item / package text</button><span id="pilotPendingPhotos" class="muted">0 photos</span></div>',
     '<div class="pilot-actions"><button class="primary" type="submit">Save item</button><button type="button" id="pilotCancelNew">Cancel</button></div></form>',
     '<input id="pilotNewPhoto" type="file" accept="image/*" capture="environment" hidden></section>'
   ].join('');
@@ -266,7 +266,7 @@
       el('pilotNewForm').reset();el('pilotNewQty').value='1';el('pilotNewForm').hidden=true;
       selected=p;render();
       window.EBInventoryUI?.onAdded?.(p);
-      message('Saved provisional part and '+initialQty+' '+p.unit+' counted in '+working+'. '+(photoError?'PHOTO WARNING: '+photoError+'; add photo again.':'Supplier match can happen later.'));
+      message('Saved '+initialQty+' '+p.unit+' in '+working+' as an unmatched item. '+(photoError?'PHOTO WARNING: '+photoError+'; add photo again.':'Photo and packaging notes can be matched to Gescan later; no supplier lookup was sent.'));
       window.EBInventoryUI?.backToLocation();
     }catch(e){message('Item not saved: '+e.message);}
   };
