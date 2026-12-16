@@ -140,7 +140,10 @@
   el('search').addEventListener('input',()=>{selected=null;renderSelection();}, {capture:true});
   const originalScanned=scanned;
   scanned=function(code) {
-    if(window.EBInventoryUI?.scanOpen?.())return window.EBInventoryUI.onScanned(code);
+    if(window.EBInventoryUI?.scanOpen?.()){
+      if(window.EBOnBarcodeDecoded?.(code)===false)return;
+      return window.EBInventoryUI.onScanned(code);
+    }
     selected=null;renderSelection();originalScanned(code);
     if(ambiguousLookup){
       el('pilotNewForm').hidden=true;

@@ -548,7 +548,9 @@ function openScan(camera){
  if(!sectionLocation&&chosen?.type==='shelf')sectionLocation=chosen.id;
  scanOpen=true;scanSheet.hidden=false;document.body.classList.add('eb-scan-open');
  renderScanResult();
- if(camera&&!scanning&&!starting)$('scan').click();
+ // Start directly in the user's tap, not through a synthetic button click.
+ // Safari camera authorization can reject programmatic .click() launches.
+ if(camera&&!scanning&&!starting)window.EBStartScanner?.();
  else if(!camera)$('search').focus();
 }
 function closeScan(){
@@ -660,6 +662,10 @@ window.EBInventoryUI={
  backToLocation:()=>{viewAs('location');paint();},
  scanOpen:()=>scanOpen,
  onScanned:handleScan,
+ prepareNewScan:()=>{
+  // Scan Again is a deliberate reset of an unsaved result, never a stock write.
+  pendingItem=null;pendingCode='';renderScanResult();return true;
+ },
  onChosen:choosePendingProduct,
  onAdded:()=>{pendingCode='';pendingItem=null;renderScanResult();},
  showAdd:()=>{viewAs('action','add');$('pilotNewForm').hidden=false;},
