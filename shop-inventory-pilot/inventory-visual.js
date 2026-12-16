@@ -362,7 +362,8 @@ function showDetail(){
   const dividerCount=Math.max(0,sections.length-1);
   diagram.append(elt('h3','eb-contents-heading','2 · Scan or add items'));
   const workflow=elt('div','eb-workflow-actions');
-  workflow.append(elt('p','eb-step-help','Scan a product, enter its quantity, save it, then scan the next. For breakers without a barcode, enter the type and quantity manually.'));
+  workflow.append(elt('p','eb-step-help','Scan each type, enter its quantity, save, and repeat. No barcode? Add a description and quantity now; match the exact supplier part later.'));
+  workflow.append(elt('p','eb-step-help','Example: 2 × 15 A breakers, 2 × 20 A breakers, 2 × tandem 20 A breakers. These are three separate item entries.'));
   workflow.append(btn('Scan barcode',()=>{sectionLocation=sections.length===1?sections[0].loc:sectionLocation;openScan(true);},'eb-workflow-scan'));
   workflow.append(btn('Add item without barcode',()=>{sectionLocation=sections.length===1?sections[0].loc:sectionLocation;startAction('add',sectionLocation);},'eb-workflow-manual'));
   diagram.append(workflow);
