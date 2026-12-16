@@ -346,7 +346,7 @@ function showDetail(){
  panel.append(nav);
  const media=elt('div','eb-location-media'),diagram=elt('div','eb-location-diagram');
  panel.append(media,diagram);
- renderLocationMedia(media,diagram,id);
+ if(chosen.type==='bin'||chosen.type==='shelf')renderLocationMedia(media,diagram,id);
  if(chosen.type==='bin'){
   const allSections=api.getBinSections(id);
   const sections=allSections.filter(x=>x.id);
