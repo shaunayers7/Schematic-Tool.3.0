@@ -620,13 +620,17 @@ function renderScanResult(){
  }
  if(!pendingItem){
   scanResult.append(elt('strong','','Unknown barcode: '+pendingCode));
-  scanResult.append(elt('p','','Select a bin/divider, then add the item with its name and size.'));
+  scanResult.append(elt('p','','Barcode not in our test catalogue. Save a provisional item in this bin: enter a name or package text, quantity, and take an item photo. We will keep the barcode for supplier matching later.'));
   const actions=elt('div','eb-scan-actions');
   actions.append(btn('Choose bin',()=>{closeScan();mode='bins';chosen=null;sectionLocation=null;viewAs('map');paint();}));
-  actions.append(btn('Add new part',()=>{
+  actions.append(btn('Next: photograph & count unknown',()=>{
    if(!sectionLocation){scanNotice('Choose a bin/divider first.');return;}
+   const unmatchedCode=pendingCode;
    closeScan();if(!chosen){chosen={type:'bin',id:sectionLocation.split('/')[0]};}
    startAction('add',sectionLocation);
+   const barcodeField=$('pilotNewBarcode');if(barcodeField)barcodeField.value=unmatchedCode;
+   $('pilotExtraDetails')?.setAttribute('open','');
+   $('pilotNewName')?.focus();
   }));
   actions.append(btn('Clear',()=>{pendingCode='';renderScanResult();}));
   scanResult.append(actions);return;
