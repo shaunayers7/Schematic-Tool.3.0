@@ -316,9 +316,10 @@ function scanNotice(note){
 }
 function openScan(camera){
  if(!scanSheet)return;
- if(!sectionLocation&&chosen?.type==='bin'){
+ if(chosen?.type==='bin'){
   const sections=api.getBinSections(chosen.id);
-  if(sections.length===1)sectionLocation=sections[0].loc;
+  if(sectionLocation?.startsWith(chosen.id+'/')&&!sections.some(x=>x.loc===sectionLocation))sectionLocation=null;
+  if(!sectionLocation&&sections.length===1)sectionLocation=sections[0].loc;
  }
  if(!sectionLocation&&chosen?.type==='shelf')sectionLocation=chosen.id;
  scanOpen=true;scanSheet.hidden=false;document.body.classList.add('eb-scan-open');
