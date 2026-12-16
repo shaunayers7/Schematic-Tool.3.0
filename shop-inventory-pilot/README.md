@@ -37,3 +37,13 @@ Development branch: fix/shop-scanner-camera-2026-12-16. Main GitHub Pages app re
 **Verification:** JS syntax checks passed. In an isolated headless Brave browser using a simulated camera at localhost, DOM checks passed for map navigation, divider add/rename/remove, quantity changes, negative-stock prevention, persistent scan drawer, barcode-to-product selection, scanner quantity into selected divider, scan-first -> choose bin, unknown barcode -> provisional item, and reload persistence. The actual html5-qrcode scanFile decoder read a generated QR image containing TEST-EMT-050. No physical iPhone camera/barcode test has been completed.
 
 **Production limitations:** This publicly accessible demo has only three synthetic SKUs plus manually added test items; stock counts/photos are browser-only and not synchronized. No authenticated multi-user stock ledger or real Gescan catalogue sync exists. Whole-bin relocation (A2 -> B2 with all divider stock) is not built or tested. Do not use real sensitive stock details, prices, or private supplier data in this public demo. Owner approval is required before publishing the development branch.
+
+
+## Bin orientation and illustration update (Dec 16, 2026, development)
+- Every bin uses an open top-down tray with **back edge at the top and front edge closest to the worker at the bottom**.
+- Physical divider count represents *walls*, not compartments: 0 walls = 1 full compartment, 1 wall = 2 compartments, 2 walls = 3 compartments and 3 walls = 4 compartments.
+- Existing D1/D2/... recorded section IDs and quantity event history are not moved or rewritten. The visual representation is a layer on top of existing persistent sections.
+- Unfilled compartments show plainly labelled EXAMPLE electrical parts with simple drawn illustration placeholders and sample quantities. These are **visual-only**, never part of the catalogue/counts/events, and can be hidden. Genuine stock shows saved photos if present or clearly illustrative line art until a photo is attached.
+- Bin overview tiles now include a miniature tray divider diagram as well as the bin ID. The + Divider and − controls add/remove empty compartments; occupied section removal is blocked. Section names remain editable.
+- Tested through 0 and 3 physical dividers at 390px viewport without horizontal overflow. The existing browser scanner and stock count regression tests continued to pass.
+- This is still the public demo with browser-local stock and synthetic items, not an authenticated multi-user inventory system.

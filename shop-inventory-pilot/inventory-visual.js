@@ -27,6 +27,7 @@ document.body.classList.add('eb-simple');
 const racks=[{start:1,color:'yellow'},{start:5,color:'blue'},{start:9,color:'yellow'},{start:13,color:'blue'}];
 let mode='bins',rack=0,shelf='17',chosen=null,manualOpen=false,shelfEditing=false,view='map';
 let sectionLocation=null,pendingItem=null,pendingCode='',scanOpen=false,scanSheet=null,scanResult=null;
+let showBinExamples=true; // UI-only examples; never written into inventory storage.
 const state=()=>api.getState();
 const elt=(tag,cl,txt)=>{const e=document.createElement(tag);if(cl)e.className=cl;if(txt!=null)e.textContent=txt;return e;};
 const btn=(title,fn,cl)=>{const b=elt('button',cl,title);b.type='button';b.addEventListener('click',fn);return b;};
@@ -101,7 +102,11 @@ function drawBins(){
    const id=row+'-'+String(c).padStart(2,'0'),info=summary(id);
    const b=btn(row+c,()=>{chosen={type:'bin',id};sectionLocation=null;viewAs('location');paint();$('visDetails').scrollIntoView({block:'start'});},'vis-bin vis-'+cfg.color+(chosen?.id===id?' vis-selected':'')+(api.getWorking().startsWith(id)?' vis-current':''));
    b.textContent='';
-   b.append(elt('strong','vis-bin-label',row+c),elt('small','vis-bin-qty',info.items?info.items+' types':'—'),elt('i','vis-dot vis-'+info.status));
+   const preview=elt('div','vis-bin-mini');
+   const parts=api.getBinSections(id).filter(x=>x.id).length;
+   for(let k=0;k<Math.min(parts,6);k++)preview.append(elt('i','vis-mini-section'));
+   preview.style.gridTemplateColumns='repeat('+Math.min(parts,6)+',minmax(0,1fr))';
+   b.append(elt('strong','vis-bin-label',row+c),preview,elt('small','vis-bin-qty',info.items?info.items+' types':'Empty'),elt('i','vis-dot vis-'+info.status));
    b.setAttribute('aria-label','Bin '+id+', '+info.items+' item types, '+info.status);
    grid.append(b);
   }
@@ -144,6 +149,92 @@ function drawShelves(){
  }
  map.append(frame);
 }
+
+// Outline-only illustrations are explicitly placeholders, never supplier photos.
+function partArt(p) {
+ const name=String((p?.short_name||p?.name||'')+' '+(p?.category||'')).toLowerCase();
+ const type=!p?'empty':/tape/.test(name)?'tape':/connector|coupling|fitting|locknut|bushing/.test(name)?'connector':/box|receptacle|outlet|gang/.test(name)?'box':/wire|cable|romex|marrette/.test(name)?'wire':'part';
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 100 90');svg.setAttribute('class','eb-part-illustration');
+ svg.setAttribute('aria-label',p?'Illustration placeholder; no actual photo yet':'Example part image placeholder');
+ svg.setAttribute('role','img');
+ const add=(tag,attrs)=>{
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));
+  svg.append(e);return e;
+ };
+ const line={fill:'none',stroke:'#557d99','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'};
+ if(type==='box'){
+  add('rect',{x:19,y:14,width:62,height:62,rx:7,fill:'#cfdfeb',stroke:'#567b97','stroke-width':3});
+  add('rect',{x:30,y:25,width:40,height:40,rx:3,fill:'#f1f6f9',stroke:'#7394aa','stroke-width':2});
+  add('circle',{cx:50,cy:20,r:3,fill:'#6a8da5'});
+  add('circle',{cx:50,cy:70,r:3,fill:'#6a8da5'});
+ }else if(type==='connector'){
+  add('ellipse',{cx:50,cy:26,rx:28,ry:13,fill:'#abc2d2',stroke:'#51748f','stroke-width':3});
+  add('path',{d:'M22 26 L22 61 Q50 83 78 61 L78 26',fill:'#d4e2eb',stroke:'#51748f','stroke-width':3});
+  add('ellipse',{cx:50,cy:26,rx:16,ry:6,fill:'#eef4f7',stroke:'#688ca5','stroke-width':2});
+  add('path',{d:'M28 48H72 M32 58H68',...line});
+ }else if(type==='tape'){
+  add('ellipse',{cx:50,cy:48,rx:32,ry:30,fill:'#374f66',stroke:'#6287a0','stroke-width':3});
+  add('ellipse',{cx:50,cy:48,rx:17,ry:16,fill:'#e4edf3'});
+  add('ellipse',{cx:50,cy:48,rx:9,ry:8,fill:'#b8cad7'});
+  add('path',{d:'M68 22L80 17 M77 29L89 25',...line});
+ }else if(type==='wire'){
+  add('path',{d:'M22 64 C9 31 36 12 55 29 C74 45 30 73 41 36 C47 10 90 27 81 64',...line});
+  add('path',{d:'M64 65L90 71 M24 63L10 76',...line});
+  add('circle',{cx:90,cy:71,r:4,fill:'#c2d6e4'});
+ }else{
+  add('path',{d:'M24 29 L52 14 L80 29 L80 68 L52 81 L24 68Z',fill:'#dce8f0',stroke:'#5b7e97','stroke-width':3});
+  add('path',{d:'M24 29 L52 45 L80 29 M52 45V81',...line});
+  if(type==='empty')add('path',{d:'M45 33Q53 25 60 34Q62 40 53 46M53 53V54',fill:'none',stroke:'#7293aa','stroke-width':3,'stroke-linecap':'round'});
+ }
+ return svg;
+}
+const previewItems=[
+ [{name:'1-Gang plastic box',qty:12,unit:'EA'},{name:'EMT connector',qty:8,unit:'EA'}],
+ [{name:'Wire connectors',qty:24,unit:'EA'}],
+ [{name:'Electrical tape',qty:6,unit:'ROLL'}],
+ [{name:'Cable straps',qty:15,unit:'EA'}]
+];
+function photoTile(p){
+ const frame=elt('div','eb-bin-image');
+ if(p?.photo){
+  const im=elt('img');im.src=p.photo;im.alt=p.short_name||p.name||'Product photo';im.loading='lazy';
+  im.onerror=()=>{frame.replaceChildren(partArt(p));frame.classList.add('eb-image-placeholder');};
+  frame.append(im);
+ } else{
+  frame.classList.add('eb-image-placeholder');frame.append(partArt(p));
+  if(p?.sku)api.photoPreview?.(p.sku).then(src=>{
+    if(src&&frame.isConnected){
+      const im=elt('img');im.src=src;im.alt='Uploaded item photo';
+      frame.replaceChildren(im);frame.classList.remove('eb-image-placeholder');
+    }
+  }).catch(()=>{});
+ }
+ return frame;
+}
+function productTile(loc,sku,qty,p){
+ const item=elt('div','eb-bin-item');
+ item.append(photoTile(p));
+ item.append(btn((p?.short_name||p?.name||sku)+(p?.size?' · '+p.size:''),()=>{
+  if(work(loc)){sectionLocation=loc;api.selectSku(sku);viewAs('action','item');}
+ },'eb-bin-item-name'));
+ const adjust=elt('div','eb-bin-adjust');
+ adjust.append(btn('−',()=>{try{api.adjustCount(loc,sku,-1);}catch(e){alert(e.message);}},'eb-count-step'));
+ adjust.append(elt('strong','eb-qty',qty+' '+(p?.unit||'EA')));
+ adjust.append(btn('+',()=>{try{api.adjustCount(loc,sku,1);}catch(e){alert(e.message);}},'eb-count-step'));
+ item.append(adjust);
+ return item;
+}
+function exampleTile(p){
+ const item=elt('div','eb-bin-item eb-bin-example');
+ item.append(photoTile(p));
+ item.append(elt('span','eb-example-marker','EXAMPLE'));
+ item.append(elt('span','eb-bin-item-name',p.name));
+ item.append(elt('span','eb-example-qty',p.qty+' '+p.unit+' (sample)'));
+ return item;
+}
+
 function showDetail(){
  const panel=$('visDetails');panel.replaceChildren();
  if(!chosen){panel.hidden=true;return;}
@@ -154,69 +245,92 @@ function showDetail(){
  nav.append(elt('strong','eb-active-location',locationTitle()));
  panel.append(nav);
  if(chosen.type==='bin'){
-  panel.append(elt('h3','eb-contents-heading','Top view · '+id.replace('-','')));
+  const allSections=api.getBinSections(id);
+  const sections=allSections.filter(x=>x.id);
+  const unsorted=allSections.find(x=>!x.id);
+  const dividerCount=Math.max(0,sections.length-1);
+  panel.append(elt('h3','eb-contents-heading','Bin '+id.replace('-','')+' · top view'));
   const toolbar=elt('div','eb-divider-toolbar');
-  toolbar.append(elt('span','','Tap a divider to make it the scan destination.'));
-  toolbar.append(btn('+ Divider',()=>{
-   try{const d=api.addBinDivider(id);sectionLocation=d.loc;paint();}
-   catch(e){alert(e.message);}
+  const labels=elt('div','eb-divider-description');
+  labels.append(elt('strong','',dividerCount+' physical divider'+(dividerCount===1?'':'s')));
+  labels.append(elt('small','',' · '+sections.length+' compartment'+(sections.length===1?'':'s')));
+  toolbar.append(labels);
+  const buttons=elt('div','eb-divider-buttons');
+  const removeDivider=btn('−',()=>{
+    const last=sections[sections.length-1];
+    if(!last||sections.length<=1)return;
+    try{api.removeBinDivider(id,last.id);if(sectionLocation===last.loc)sectionLocation=null;paint();}
+    catch(e){alert('Cannot remove this divider while it contains stock. '+e.message);}
+  },'eb-divider-minus');
+  removeDivider.disabled=sections.length<=1;
+  buttons.append(removeDivider);
+  buttons.append(btn('+ Divider',()=>{
+    try{const d=api.addBinDivider(id);sectionLocation=d.loc;paint();}
+    catch(e){alert(e.message);}
   },'eb-divider-add'));
-  panel.append(toolbar);
-  const shell=elt('div','eb-bin-shell'),layout=elt('div','eb-bin-top');
-  const sections=api.getBinSections(id);
-  layout.style.gridTemplateColumns='repeat('+sections.length+', minmax(145px,1fr))';
-  for(const sec of sections){
+  toolbar.append(buttons);panel.append(toolbar);
+  panel.append(elt('p','eb-orientation-hint','Looking down from above · back of bin at top, front closest to you at bottom.'));
+  const previewAction=btn(showBinExamples?'Hide sample pictures':'Show sample pictures',()=>{
+    showBinExamples=!showBinExamples;paint();
+  },'eb-preview-toggle');
+  panel.append(previewAction);
+  const shell=elt('div','eb-bin-shell');
+  shell.dataset.compartmentCount=String(sections.length);
+  shell.append(elt('div','eb-bin-back','BACK OF BIN'));
+  const layout=elt('div','eb-bin-top');
+  layout.style.gridTemplateColumns='repeat('+sections.length+', minmax('+(sections.length>4?'88px':'0')+',1fr))';
+  if(sections.length>4)shell.classList.add('eb-many-dividers');
+  for(let n=0;n<sections.length;n++){
+   const sec=sections[n];
    const slot=elt('div','eb-bin-section'+(sectionLocation===sec.loc?' eb-bin-selected':''));
    const heading=elt('div','eb-divider-name');
-   heading.append(btn(sec.label,()=>{sectionLocation=sec.loc;paint();},'eb-section-title'));
-   if(sec.id){
-    heading.append(btn('✎',()=>{
-     const next=prompt('Name for '+sec.id,sec.label);
+   const name=sections.length===1?'Whole bin':/^(D\d+|Divider \d+)$/i.test(sec.label)?'Section '+(n+1):sec.label;
+   heading.append(btn(name,()=>{sectionLocation=sec.loc;paint();},'eb-section-title'));
+   heading.append(btn('✎',()=>{
+     const next=prompt('Name this compartment (e.g. 1/2-inch connectors):',sec.label);
      if(next===null)return;
      try{api.renameBinDivider(id,sec.id,next);paint();}catch(e){alert(e.message);}
-    },'eb-icon-action'));
-    heading.append(btn('×',()=>{
-     if(!confirm('Remove empty divider '+sec.label+'? Its count history remains recorded.'))return;
-     try{api.removeBinDivider(id,sec.id);if(sectionLocation===sec.loc)sectionLocation=null;paint();}
-     catch(e){alert(e.message);}
-    },'eb-icon-action'));
-   }
+   },'eb-icon-action'));
    slot.append(heading);
-   const contents=Object.entries(s.counts[sec.loc]||{}).filter(([,n])=>n>0);
-   if(!contents.length)slot.append(elt('p','eb-bin-empty','Empty'));
-   for(const [sku,qty] of contents){
-    const p=product(sku),item=elt('div','eb-bin-item');
-    const photo=elt('div','eb-bin-image');
-    if(p?.photo){const img=elt('img','','');img.src=p.photo;img.alt='';img.loading='lazy';photo.append(img);}
-    else {
-      const placeholder=elt('span','',p?.size||'Part');photo.append(placeholder);
-      api.photoPreview?.(sku).then(src=>{
-       if(src&&photo.isConnected){photo.replaceChildren();const img=elt('img','','');img.src=src;img.alt='';photo.append(img);}
-      }).catch(()=>{});
+   const items=Object.entries(s.counts[sec.loc]||{}).filter(([,qty])=>qty>0);
+   const legacy=sections.length===1&&unsorted?Object.entries(s.counts[unsorted.loc]||{}).filter(([,qty])=>qty>0):[];
+   for(const [sku,qty] of items)slot.append(productTile(sec.loc,sku,qty,product(sku)));
+   for(const [sku,qty] of legacy)slot.append(productTile(unsorted.loc,sku,qty,product(sku)));
+   if(!items.length&&!legacy.length){
+    if(showBinExamples){
+     for(const sample of previewItems[n%previewItems.length]){
+      slot.append(exampleTile(sample));
+     }
+    }else{
+     const empty=elt('div','eb-bin-empty');
+     empty.append(photoTile(null),elt('span','','No parts counted yet'));
+     slot.append(empty);
     }
-    item.append(photo,btn((p?.short_name||p?.name||sku)+(p?.size?' · '+p.size:''),()=>{
-      if(work(sec.loc)){sectionLocation=sec.loc;api.selectSku(sku);viewAs('action','item');}
-    },'eb-bin-item-name'));
-    const adjust=elt('div','eb-bin-adjust');
-    adjust.append(btn('−',()=>{try{api.adjustCount(sec.loc,sku,-1);}catch(e){alert(e.message);}},'eb-count-step'));
-    adjust.append(elt('strong','eb-qty',qty+' '+(p?.unit||'EA')));
-    adjust.append(btn('+',()=>{try{api.adjustCount(sec.loc,sku,1);}catch(e){alert(e.message);}},'eb-count-step'));
-    item.append(adjust);slot.append(item);
    }
-   const bottom=elt('div','eb-divider-actions');
-   bottom.append(btn('Scan here',()=>{sectionLocation=sec.loc;openScan(true);},'eb-section-scan'));
-   if(pendingItem)bottom.append(btn('+ Scanned item',()=>{
-    sectionLocation=sec.loc;savePending(1);
+   slot.append(btn('Scan here',()=>{sectionLocation=sec.loc;openScan(true);},'eb-section-scan'));
+   if(pendingItem)slot.append(btn('+ Scanned item',()=>{
+     sectionLocation=sec.loc;savePending(1);
    },'eb-add-scanned'));
-   if(pendingCode)bottom.append(btn('+ New scanned part',()=>{
-    sectionLocation=sec.loc;closeScan();startAction('add',sec.loc);
+   if(pendingCode)slot.append(btn('+ New scanned part',()=>{
+     sectionLocation=sec.loc;closeScan();startAction('add',sec.loc);
    },'eb-add-scanned'));
-   slot.append(bottom);layout.append(slot);
+   layout.append(slot);
   }
-  shell.append(layout);panel.append(shell);
-  if(sections.length>=3)panel.append(elt('p','vis-hint','Swipe left or right to view other dividers.'));
-  if(pendingItem)panel.append(elt('p','eb-scan-pending','Scanned: '+(pendingItem.short_name||pendingItem.name||pendingItem.sku)+' · Choose a divider and tap + Scanned item.'));
-  if(pendingCode)panel.append(elt('p','eb-scan-pending','Unknown barcode: '+pendingCode+' · Choose a divider and tap + New scanned part.'));
+  shell.append(layout);
+  shell.append(elt('div','eb-bin-front','FRONT · CLOSEST TO YOU'));
+  panel.append(shell);
+  if(showBinExamples&&sections.some(sec=>!Object.values(s.counts[sec.loc]||{}).some(q=>q>0)))
+   panel.append(elt('p','eb-example-disclaimer','EXAMPLE pictures and quantities are previews only. They are not saved inventory.'));
+  if(unsorted&&sections.length>1){
+   const old=elt('div','eb-legacy-items');
+   old.append(elt('strong','','Previously counted without a divider'));
+   old.append(elt('p','vis-hint','These parts have not been assigned to a section; their existing records are preserved.'));
+   for(const [sku,qty] of Object.entries(s.counts[unsorted.loc]||{}))
+    if(qty>0)old.append(productTile(unsorted.loc,sku,qty,product(sku)));
+   panel.append(old);
+  }
+  if(pendingItem)panel.append(elt('p','eb-scan-pending','Scanned: '+(pendingItem.short_name||pendingItem.name||pendingItem.sku)+' · Choose a compartment and tap + Scanned item.'));
+  if(pendingCode)panel.append(elt('p','eb-scan-pending','Unknown barcode: '+pendingCode+' · Choose a compartment and tap + New scanned part.'));
  }else{
   panel.append(elt('h3','eb-contents-heading','Contents'));
   panel.append(elt('p','vis-detail-count',info.items+' different item types · '+info.status));
