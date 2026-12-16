@@ -297,6 +297,74 @@
       tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
     });}finally{db.close();}
   }
+  // Reference photos belong to a physical location, not to a catalogue item.
+  // Reuse the existing IndexedDB store so the full JSON/photo backup includes them.
+  // Slot 0 = current; slot 1 = one recoverable previous version.
+  const locationPhotoSku=loc=>'@LOCATION:'+loc;
+  function validPhotoLocation(loc){
+    loc=String(loc||'').trim();
+    if(!/^([A-L]-(?:0[1-9]|1[0-6])|SHELF-[1-9]\d{0,2}\/LEVEL-[1-9]\d{0,1}(?:\/(?:FRONT|BACK))?)$/.test(loc))
+      throw Error('Choose a valid bin or shelf level to photograph.');
+    return loc;
+  }
+  async function getLocationPhoto(loc){
+    const sku=locationPhotoSku(validPhotoLocation(loc));
+    const db=await dbOpen();
+    try {
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction('photos','readonly'),store=tx.objectStore('photos');
+        const current=store.get(sku+'|0'),previous=store.get(sku+'|1');
+        tx.oncomplete=()=>resolve({current:current.result||null,previous:previous.result||null});
+        tx.onerror=()=>reject(tx.error||Error('Could not load reference photo'));
+        tx.onabort=()=>reject(tx.error||Error('Photo read cancelled'));
+      });
+    } finally {db.close();}
+  }
+  async function saveLocationPhoto(loc,file) {
+    const sku=locationPhotoSku(validPhotoLocation(loc));
+    // Compress before opening the transaction; never leave a DB transaction
+    // open across camera, image-loading or compression work.
+    const data=await compressPhoto(file);
+    const db=await dbOpen();
+    try{
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction('photos','readwrite'),store=tx.objectStore('photos');
+        const old=store.get(sku+'|0');
+        old.onsuccess=()=>{
+          if(old.result)store.put({...old.result,key:sku+'|1',slot:1});
+          store.put({key:sku+'|0',sku,slot:0,data,at:new Date().toISOString()});
+        };
+        tx.oncomplete=()=>resolve(true);
+        tx.onerror=()=>reject(tx.error||Error('Could not save location photo'));
+        tx.onabort=()=>reject(tx.error||Error('Location photo save was cancelled'));
+      });
+    } finally {db.close();}
+  }
+  async function restoreLocationPhoto(loc) {
+    const sku=locationPhotoSku(validPhotoLocation(loc));
+    const db=await dbOpen();
+    try{
+      return await new Promise((resolve,reject)=>{
+        const tx=db.transaction('photos','readwrite'),store=tx.objectStore('photos');
+        const prev=store.get(sku+'|1'),current=store.get(sku+'|0');
+        let oldCurrent=null,oldPrevious=null;
+        current.onsuccess=()=>{oldCurrent=current.result||null;};
+        prev.onsuccess=()=>{oldPrevious=prev.result||null;};
+        tx.oncomplete=()=>resolve(!!oldPrevious);
+        // Both requests resolve before writes are scheduled below.
+        prev.onsuccess=()=>{
+          oldPrevious=prev.result||null;
+          if(!oldPrevious)return;
+          // swap current and previous atomically to keep an undo path.
+          store.put({...oldPrevious,key:sku+'|0',slot:0});
+          if(current.result)store.put({...current.result,key:sku+'|1',slot:1});
+          else store.delete(sku+'|1');
+        };
+        tx.onerror=()=>reject(tx.error||Error('Could not restore previous photo'));
+        tx.onabort=()=>reject(tx.error||Error('Photo restoration cancelled'));
+      });
+    } finally {db.close();}
+  }
   async function deletePhoto(key){
     const db=await dbOpen();
     try{await new Promise((resolve,reject)=>{
@@ -441,6 +509,9 @@
   }
   window.EBInventoryPilot = {
     getState:()=>s,
+    getLocationPhoto,
+    saveLocationPhoto,
+    restoreLocationPhoto,
     getProduct:sku=>find(sku),
     getProducts:()=>[...PRODUCTS,...s.catalogue.filter(x=>!x.matchedTo)],
     findCodeMatches:code=>{
