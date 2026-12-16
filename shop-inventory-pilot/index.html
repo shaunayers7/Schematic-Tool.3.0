@@ -26,7 +26,7 @@ function scanned(code){
  text('status','Scanned '+raw+' — check product match below.');
  // The decoder can report a result before start() resolves.
  // Defer cleanup until startup has finished.
- if(starting){setTimeout(()=>stopScanner(),0);}else void stopScanner();
+ if(!starting)void stopScanner();
 }
 async function stopScanner(){
  scanToken++;
