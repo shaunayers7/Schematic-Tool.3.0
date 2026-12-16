@@ -78,3 +78,8 @@ QA on isolated mobile-sized headless Brave: 0–3 walls, all compartment boundin
 - Each bin has its own location reference photo; each stocked item tile now has an Item photo control opening the existing product-specific camera/attachment flow. Photo mode no longer hides the stock/diagram below it, so whole-bin photo and individual product tiles are visible together.
 - Browser-local only; actual photos on a user's iPhone cannot be remotely viewed without sharing or backup. Preserve photo/count backup format and stored data.
 - Browser QA: zero dividers/one compartment/no synthetic sample items, scan adds a known item, Item photo action present, photo mode keeps bin diagram visible; previous location photo/scanner QA passed. Physical Safari capture remains to be tested.
+
+## First intake: unknown barcode handoff (Dec 16, 2026)
+- In the existing photo → scan/count → review bin flow, an unknown barcode now offers Next: photograph & count unknown, carries the scanned code into the provisional item form, and keeps the bin destination. Record visible packaging text, quantity, and an item photo, then save; stock remains in its bin for later matching.
+- This does NOT send any item to Gescan or perform image/text recognition or external lookup. Such matching needs verified authorized supplier data access and a non-destructive review/match queue; do not label it automatic until implemented. Scanner drawer stays available; live camera is stopped after a decoded result and can be restarted by Scan Again.
+- Browser QA: open bin, known scanner flow, unknown code retained and prefilled, manual form displayed, provisional save, location photos. Local browser only; backup before actual shop use.
