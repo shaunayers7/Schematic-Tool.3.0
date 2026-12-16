@@ -45,7 +45,13 @@ $('scan').onclick=async()=>{
  try{
   const reader=new Html5Qrcode('camera',{verbose:false});scanner=reader;
   await reader.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.min(280,Math.floor(w*.85)),height:Math.min(180,Math.floor(h*.65))}),aspectRatio:1.777778},scanned,()=>{});
-  if(token!==scanToken||scanHandled){await stopScanner();return}
+  if(token!==scanToken||scanHandled){
+   // A cancelled camera can finish starting after its stop attempt.
+   // Release that specific reader to avoid leaving the camera running.
+   if(scanner!==reader){try{await reader.stop()}catch(e){}try{reader.clear()}catch(e){}}
+   else await stopScanner();
+   return;
+  }
   starting=false;scanning=true;$('scan').disabled=false;
   $('scan').textContent='Stop Camera';text('status','Point the rear camera at the barcode.');
  }catch(e){
