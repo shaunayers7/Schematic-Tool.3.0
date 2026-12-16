@@ -20,3 +20,20 @@ No backend or login in this staging build. House Count files and database are un
 
 ## Simple counting UI (Dec 15 revision)
 The app now uses one screen at a time. Main map → tap bin → three actions (Scan, Search, Add item). Saving a count returns to the selected location; Mark counted returns to map. Resume last location and More (backup/review) are kept accessible. Barcode, unit, and notes are folded into optional details. Shelf layout editing is hidden behind Edit shelf. No data schema change; browser-only test data and earlier local demo backups remain compatible. This is public synthetic data only and is not the employer inventory.
+
+
+## Visual scan-first and bin-top-view development (Dec 16, 2026) — NOT PUBLISHED
+
+Development branch: fix/shop-scanner-camera-2026-12-16. Main GitHub Pages app remains unchanged until owner approves deployment.
+
+- Persistent floating Scan entry point from map, shelves, bins, and other screens. Camera remains running between confirmed scans until closed or page hidden. Stops on leaving the drawer.
+- Both workflows: bin first -> divider -> scan -> +/- quantity; and scan first -> choose bin and divider -> add quantity. A pending scan never updates stock without an explicit confirmation.
+- Tap bin -> top-down tray with add/name/remove-empty-divider actions; per-divider product names, photo preview if available, quantity and +/-1 controls. Removing an occupied divider is blocked; stored count events and locations remain intact.
+- Unknown barcode -> provisional part with barcode prefilled after selecting destination. Supplier catalogue matching remains unconnected.
+- Mark counted applies to all recorded divider sections. Legacy flat bin contents remain visible in an Unsorted area.
+- The original local browser key eb_shop_physical_count_pilot_v1, schema 1, photo IndexedDB store and manual backup/restore are preserved. Optional binLayouts is saved inside the existing document; old browser data remains readable.
+- Barcode-from-photo option restored; duplicate scan buttons reduced.
+
+**Verification:** JS syntax checks passed. In an isolated headless Brave browser using a simulated camera at localhost, DOM checks passed for map navigation, divider add/rename/remove, quantity changes, negative-stock prevention, persistent scan drawer, barcode-to-product selection, scanner quantity into selected divider, scan-first -> choose bin, unknown barcode -> provisional item, and reload persistence. The actual html5-qrcode scanFile decoder read a generated QR image containing TEST-EMT-050. No physical iPhone camera/barcode test has been completed.
+
+**Production limitations:** This publicly accessible demo has only three synthetic SKUs plus manually added test items; stock counts/photos are browser-only and not synchronized. No authenticated multi-user stock ledger or real Gescan catalogue sync exists. Whole-bin relocation (A2 -> B2 with all divider stock) is not built or tested. Do not use real sensitive stock details, prices, or private supplier data in this public demo. Owner approval is required before publishing the development branch.
