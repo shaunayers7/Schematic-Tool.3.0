@@ -262,6 +262,7 @@
       pendingPhotos=[];el('pilotPendingPhotos').textContent='0 photos';
       el('pilotNewForm').reset();el('pilotNewQty').value='1';el('pilotNewForm').hidden=true;
       selected=p;render();
+      window.EBInventoryUI?.onAdded?.(p);
       message('Saved provisional part and '+initialQty+' '+p.unit+' counted in '+working+'. '+(photoError?'PHOTO WARNING: '+photoError+'; add photo again.':'Supplier match can happen later.'));
       window.EBInventoryUI?.backToLocation();
     }catch(e){message('Item not saved: '+e.message);}
