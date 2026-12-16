@@ -93,7 +93,7 @@ body.eb-simple .eb-search-card{padding:12px}
 body.eb-simple .eb-search-card>label{font-size:17px}
 body.eb-simple #search{flex:1 1 160px;min-height:54px;font-size:16px}
 body.eb-simple #scan{min-height:54px}
-body.eb-simple #photo{display:none}
+body.eb-simple #photo{display:inline-block}
 body.eb-simple #pilotSelectedPanel{background:#fff;padding:13px}
 body.eb-simple #pilotSelectedPanel h2{font-size:17px}
 body.eb-simple #pilotSelectedPanel #pilotQty{width:100%;font-size:20px;min-height:55px}
