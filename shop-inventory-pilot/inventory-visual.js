@@ -242,7 +242,8 @@ function showDetail(){
  actions.append(btn(state().locations[id]?.status==='counted'?'Reopen location':'✓ Mark counted',()=>{
   if(!work(id))return;
   const already=state().locations[id]?.status==='counted';
-  $('pilotDone').click();
+  if(chosen.type==='bin')api.markBin(id,!already);
+  else $('pilotDone').click();
   if(!already){chosen=null;viewAs('map');}
   paint();
  },'eb-mark-done'));
