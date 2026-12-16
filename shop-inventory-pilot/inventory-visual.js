@@ -316,6 +316,11 @@ function scanNotice(note){
 }
 function openScan(camera){
  if(!scanSheet)return;
+ if(!sectionLocation&&chosen?.type==='bin'){
+  const sections=api.getBinSections(chosen.id);
+  if(sections.length===1)sectionLocation=sections[0].loc;
+ }
+ if(!sectionLocation&&chosen?.type==='shelf')sectionLocation=chosen.id;
  scanOpen=true;scanSheet.hidden=false;document.body.classList.add('eb-scan-open');
  renderScanResult();
  if(camera&&!scanning&&!starting)$('scan').click();
