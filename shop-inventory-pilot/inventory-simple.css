@@ -166,4 +166,4 @@ body.eb-simple .eb-scan-suggestions button{min-height:40px}
 body.eb-simple .eb-clear-scan,body.eb-simple .eb-change-bin{background:transparent!important;color:#496780;font-size:13px;border:1px solid #dae3eb}
 @media(max-width:420px){body.eb-simple .eb-count-step{min-width:36px;flex-basis:36px}body.eb-simple .eb-qty{font-size:11px}}
 
-body.eb-simple .eb-primary-actions:has(.eb-quick-search):not(:has(.eb-quick-scan)){grid-template-columns:repeat(2,minmax(0,1fr))}
+body.eb-simple .eb-primary-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
