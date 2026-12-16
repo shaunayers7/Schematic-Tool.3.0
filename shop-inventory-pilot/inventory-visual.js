@@ -105,7 +105,8 @@ function drawBins(){
    const preview=elt('div','vis-bin-mini');
    const parts=api.getBinSections(id).filter(x=>x.id).length;
    for(let k=0;k<Math.min(parts,6);k++)preview.append(elt('i','vis-mini-section'));
-   preview.style.gridTemplateColumns='repeat('+Math.min(parts,6)+',minmax(0,1fr))';
+   preview.style.gridTemplateColumns='minmax(0,1fr)';
+   preview.style.gridTemplateRows='repeat('+Math.min(parts,6)+',minmax(0,1fr))';
    b.append(elt('strong','vis-bin-label',row+c),preview,elt('small','vis-bin-qty',info.items?info.items+' types':'Empty'),elt('i','vis-dot vis-'+info.status));
    b.setAttribute('aria-label','Bin '+id+', '+info.items+' item types, '+info.status);
    grid.append(b);
@@ -269,7 +270,7 @@ function showDetail(){
     catch(e){alert(e.message);}
   },'eb-divider-add'));
   toolbar.append(buttons);panel.append(toolbar);
-  panel.append(elt('p','eb-orientation-hint','Looking down from above · back of bin at top, front closest to you at bottom.'));
+  panel.append(elt('p','eb-orientation-hint','As in the physical yellow bins: metal dividers run left to right, making compartments from back (top) toward front (bottom).'));
   const previewAction=btn(showBinExamples?'Hide sample pictures':'Show sample pictures',()=>{
     showBinExamples=!showBinExamples;paint();
   },'eb-preview-toggle');
@@ -278,8 +279,10 @@ function showDetail(){
   shell.dataset.compartmentCount=String(sections.length);
   shell.append(elt('div','eb-bin-back','BACK OF BIN'));
   const layout=elt('div','eb-bin-top');
-  layout.style.gridTemplateColumns='repeat('+sections.length+', minmax('+(sections.length>4?'88px':'0')+',1fr))';
-  if(sections.length>4)shell.classList.add('eb-many-dividers');
+  // A physical divider spans the full bin width, separating back-to-front compartments.
+  // Keep D1, D2, ... location identity unchanged; only change the visual orientation.
+  layout.style.gridTemplateColumns='minmax(0,1fr)';
+  layout.style.gridTemplateRows='repeat('+sections.length+',minmax(0,auto))';
   for(let n=0;n<sections.length;n++){
    const sec=sections[n];
    const slot=elt('div','eb-bin-section'+(sectionLocation===sec.loc?' eb-bin-selected':''));
