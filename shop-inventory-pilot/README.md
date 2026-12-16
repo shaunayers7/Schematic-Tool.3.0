@@ -47,3 +47,9 @@ Development branch: fix/shop-scanner-camera-2026-12-16. Main GitHub Pages app re
 - Bin overview tiles now include a miniature tray divider diagram as well as the bin ID. The + Divider and − controls add/remove empty compartments; occupied section removal is blocked. Section names remain editable.
 - Tested through 0 and 3 physical dividers at 390px viewport without horizontal overflow. The existing browser scanner and stock count regression tests continued to pass.
 - This is still the public demo with browser-local stock and synthetic items, not an authenticated multi-user inventory system.
+
+
+## Physical bin divider orientation correction (Dec 16, 2026)
+Photo-confirmed: the removable metal dividers run **left-to-right across the full width** of each open yellow bin, separating spaces along its depth from the rear wall toward the front opening. They are not side-to-side compartment columns. In top-down view, D1 is the rearmost row; D2, D3, etc. appear below, toward the worker. 0 divider walls = 1 full compartment, 1 = 2 front-to-back compartments, 2 = 3, 3 = 4. The bin's front edge remains at the bottom of the graphic. Bin-overview miniature shows stacked horizontal bands.
+No location IDs, stored quantities, count events, scanner actions, bin layouts, or photographs were migrated, uploaded, or altered. The user's reference photo is for orientation only, not included in the public demo.
+QA on isolated mobile-sized headless Brave: 0–3 walls, all compartment bounding boxes shared an X position and appeared in ascending Y order; viewport had no horizontal overflow. Scanner control remained available, quantity added in D2 persisted after reload. Complete existing stock scanner UI regression checks also passed.
