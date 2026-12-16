@@ -19,10 +19,49 @@ function move(type){if(!current)return;const qty=Number($('qty').value);if(!Numb
 $('in').onclick=()=>move('IN');$('out').onclick=()=>move('OUT');
 $('export').onclick=()=>{const data={format:'electric-boyes-scanner-v1',exported:new Date().toISOString(),catalogueVersion:'V0.2.3 TEST',moves};const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='EB-Shop-Stock-Backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $('import').onclick=()=>$('file').click();$('file').onchange=async e=>{try{const a=JSON.parse(await e.target.files[0].text());if(a.format!=='electric-boyes-scanner-v1'||!Array.isArray(a.moves)||a.moves.some(m=>!m.sku||!['IN','OUT'].includes(m.type)||!Number.isFinite(m.qty)||m.qty<=0))throw Error('Invalid backup');if(!confirm('Replace '+moves.length+' local movements with '+a.moves.length+' backup movements?'))return;moves=a.moves;localStorage.setItem('eb_shop_scanner_moves_v1',JSON.stringify(moves));renderLog();if(current)show(current)}catch(err){alert('Could not restore: '+err.message)}finally{e.target.value=''}};
-let scanner=null,scanning=false;
-function scanned(code){const raw=String(code||'').trim();if(!raw)return;$('search').value=raw;lookup(raw);text('status','Scanned '+raw+' — check product match below.');if(scanning)stopScanner()}
-async function stopScanner(){if(!scanner)return;const old=scanner;scanner=null;scanning=false;$('scan').textContent='Scan Barcode';try{await old.stop()}catch(e){}try{old.clear()}catch(e){}$('camera').style.display='none'}
-$('scan').onclick=async()=>{if(scanning){await stopScanner();return}if(typeof Html5Qrcode==='undefined'){text('status','Scanner library missing. Reload the page.');return}if(!window.isSecureContext){text('status','Live camera needs HTTPS. Open the secure scanner link on your iPhone.');return}try{scanner=new Html5Qrcode('camera',{verbose:false});$('camera').style.display='block';await scanner.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.min(280,Math.floor(w*.85)),height:Math.min(180,Math.floor(h*.65))}),aspectRatio:1.777778},scanned,()=>{});scanning=true;$('scan').textContent='Stop Camera';text('status','Point the rear camera at the barcode.')}catch(e){text('status','Camera could not start: '+(e.message||e));await stopScanner()}};
+let scanner=null,scanning=false,starting=false,scanToken=0,scanHandled=false;
+function scanned(code){
+ const raw=String(code||'').trim();if(!raw||scanHandled)return;
+ scanHandled=true;$('search').value=raw;lookup(raw);
+ text('status','Scanned '+raw+' — check product match below.');
+ // The decoder can report a result before start() resolves.
+ // Defer cleanup until startup has finished.
+ if(!starting)void stopScanner();
+}
+async function stopScanner(){
+ scanToken++;
+ const old=scanner;scanner=null;scanning=false;starting=false;
+ $('scan').textContent='Scan Barcode';$('scan').disabled=false;
+ if(old){try{await old.stop()}catch(e){}try{old.clear()}catch(e){}}
+ $('camera').style.display='none';
+}
+$('scan').onclick=async()=>{
+ if(starting||scanning){await stopScanner();return}
+ if(typeof Html5Qrcode==='undefined'){text('status','Scanner library missing. Reload the page.');return}
+ if(!window.isSecureContext){text('status','Live camera needs HTTPS. Open this link directly in Safari.');return}
+ const token=++scanToken;scanHandled=false;starting=true;
+ $('scan').textContent='Starting…';$('scan').disabled=true;
+ $('camera').style.display='block';
+ try{
+  const reader=new Html5Qrcode('camera',{verbose:false});scanner=reader;
+  await reader.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.min(280,Math.floor(w*.85)),height:Math.min(180,Math.floor(h*.65))}),aspectRatio:1.777778},scanned,()=>{});
+  if(token!==scanToken||scanHandled){
+   // A cancelled camera can finish starting after its stop attempt.
+   // Release that specific reader to avoid leaving the camera running.
+   if(scanner!==reader){try{await reader.stop()}catch(e){}try{reader.clear()}catch(e){}}
+   else await stopScanner();
+   return;
+  }
+  starting=false;scanning=true;$('scan').disabled=false;
+  $('scan').textContent='Stop Camera';text('status','Point the rear camera at the barcode.');
+ }catch(e){
+  text('status','Camera could not start: '+(e.message||e)+'. Check Safari camera permission.');
+  await stopScanner();
+ }
+};
+window.EBStopScanner=stopScanner;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)void stopScanner()});
+window.addEventListener('pagehide',()=>{void stopScanner()});
 $('photo').onclick=()=>{$('photoInput').value='';$('photoInput').click()};
 $('photoInput').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;if(typeof Html5Qrcode==='undefined'){text('status','Scanner library missing. Reload the page.');return}await stopScanner();const holder=document.createElement('div');holder.id='photo-decoder-'+Date.now();holder.style.display='none';document.body.append(holder);let reader;try{reader=new Html5Qrcode(holder.id,{verbose:false});text('status','Reading barcode from photo…');const result=await reader.scanFile(file,false);scanned(result)}catch(err){text('status','No readable barcode found in photo. Try a closer, sharper picture or search by product name.')}finally{try{reader?.clear()}catch(e){}holder.remove()}};
 
