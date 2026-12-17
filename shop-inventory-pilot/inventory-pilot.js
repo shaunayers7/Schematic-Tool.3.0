@@ -51,6 +51,7 @@
     '<button id="pilotBackup" type="button">Export full backup (with photos)</button><button id="pilotRestore" type="button">Restore backup</button>',
     '<button id="pilotMatches" type="button">Export unmatched list</button><button id="pilotCatalogueImport" type="button">Import supplier catalogue CSV</button></div>',
     '<input id="pilotRestoreFile" type="file" accept=".json,application/json" hidden><input id="pilotCatalogueFile" type="file" accept=".csv,text/csv,text/plain" hidden>',
+    '<p class="muted">Supplier export: save Excel as CSV (UTF-8), move it to Files on your iPhone, then import it here on the iPhone. Importing on a Mac does not sync to the phone. Export full backup first.</p>',
     '<p class="muted" id="pilotMessage">This pilot saves only in this browser. No cloud sync is connected. Export a backup before clearing the browser.</p></section>'
   ].join('');
   for (const row of 'ABCDEFGHIJKL') el('pilotRow').add(new Option(row,row));
@@ -533,7 +534,7 @@
         if(hits.length===1){
           const item=hits[0];
           if(!t.catalogue.includes(item)){conflicts++;continue;}
-          if(item.unit&&p.unit&&String(item.unit).toUpperCase()!==String(p.unit).toUpperCase()){conflicts++;continue;}
+          if((item.unit&&p.unit&&String(item.unit).toUpperCase()!==String(p.unit).toUpperCase())||(item.barcode&&p.barcode&&normalizeCode(item.barcode)!==normalizeCode(p.barcode))){conflicts++;continue;}
           // Preserve the local SKU, physical stock, notes, existing photographs and identities.
           item.name=item.name==='Unidentified part'?p.name:(item.name||p.name);
           if(!item.barcode&&p.barcode)item.barcode=p.barcode;
