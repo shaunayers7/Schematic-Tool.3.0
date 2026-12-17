@@ -49,8 +49,8 @@
     '<small class="muted">Set replaces the count for this location only. Add increases it. Record quantities in the displayed unit; bags/boxes are not converted to pieces automatically. Every edit is recorded.</small></section>',
     '<section class="pilot-card"><h2>Backup and review</h2><div class="pilot-actions">',
     '<button id="pilotBackup" type="button">Export full backup (with photos)</button><button id="pilotRestore" type="button">Restore backup</button>',
-    '<button id="pilotMatches" type="button">Export unmatched list</button></div>',
-    '<input id="pilotRestoreFile" type="file" accept=".json,application/json" hidden>',
+    '<button id="pilotMatches" type="button">Export unmatched list</button><button id="pilotCatalogueImport" type="button">Import supplier catalogue CSV</button></div>',
+    '<input id="pilotRestoreFile" type="file" accept=".json,application/json" hidden><input id="pilotCatalogueFile" type="file" accept=".csv,text/csv,text/plain" hidden>',
     '<p class="muted" id="pilotMessage">This pilot saves only in this browser. No cloud sync is connected. Export a backup before clearing the browser.</p></section>'
   ].join('');
   for (const row of 'ABCDEFGHIJKL') el('pilotRow').add(new Option(row,row));
@@ -469,6 +469,97 @@
       s=data.state;working=s.lastLocation||'';selected=null;pendingPhotos=[];render();
       message('Restored '+Object.keys(s.counts).length+' location(s) and '+data.photos.length+' photo(s).');
     }catch(e){message('Restore failed: '+e.message);}
+  };
+
+  // Import exported supplier catalogue CSV without touching any recorded stock or photos.
+  // Excel workbooks must be saved as CSV UTF-8 first; no account credentials are required.
+  function parseCsv(text){
+    const rows=[],row=[];let value='',quoted=false;
+    text=String(text||'').replace(/^\uFEFF/,'');
+    for(let i=0;i<text.length;i++){
+      const ch=text[i];
+      if(quoted){
+        if(ch==='"'&&text[i+1]==='"'){value+='"';i++;}
+        else if(ch==='"')quoted=false;
+        else value+=ch;
+      }else if(ch==='"')quoted=true;
+      else if(ch===','){row.push(value);value='';}
+      else if(ch==='\n'||ch==='\r'){
+        if(ch==='\r'&&text[i+1]==='\n')i++;
+        row.push(value);value='';
+        if(row.some(v=>String(v).trim()))rows.push(row.slice());
+        row.length=0;
+      }else value+=ch;
+    }
+    if(quoted)throw Error('Unclosed quote in CSV');
+    row.push(value);if(row.some(v=>String(v).trim()))rows.push(row);
+    return rows;
+  }
+  const normalizeHeader=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const normalizeCode=v=>String(v||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+  function catalogueImport(raw){
+    const rows=parseCsv(raw);
+    if(rows.length<2)throw Error('CSV needs headings and at least one product');
+    if(rows.length>20001)throw Error('Import limit: 20,000 products per file');
+    const headings=rows[0].map(normalizeHeader);
+    const field=(aliases)=>headings.findIndex(h=>aliases.includes(h));
+    const cols={
+      sku:field(['gescanpart','gescanpartnumber','partnumber','productnumber','productcode','itemnumber','itemcode','sku','stockcode','cataloguenumber','catalognumber']),
+      barcode:field(['upc','upccode','barcode','barcodenumber','ean','gtin','upcnumber','upcean']),
+      name:field(['description','productdescription','itemdescription','name','productname','itemname','shortdescription']),
+      unit:field(['uom','unit','unitofmeasure','sellunit','sellingunit','orderunit']),
+      maker:field(['manufacturerpart','manufacturerpartnumber','mpn','mfrpart','mfrpartnumber']),
+      brand:field(['manufacturer','brand'])
+    };
+    if(cols.name<0||cols.sku<0&&cols.barcode<0)throw Error('Could not recognize Description plus Part Number or UPC column. Export a Gescan product CSV with these column headers.');
+    const get=(r,key)=>cols[key]<0?'':String(r[cols[key]]||'').trim().slice(0,200);
+    const input=[],seen=new Set();let skipped=0;
+    for(const row of rows.slice(1)){
+      const p={part:get(row,'sku'),barcode:get(row,'barcode'),name:get(row,'name'),unit:get(row,'unit')||'EA',maker:get(row,'maker'),brand:get(row,'brand')};
+      if(!p.name||(!p.part&&!p.barcode)){skipped++;continue;}
+      const key=normalizeCode(p.part||p.barcode);
+      if(!key||seen.has(key)){skipped++;continue;}
+      seen.add(key);input.push(p);
+    }
+    if(!input.length)throw Error('No usable products found');
+    if(!confirm('Import '+input.length+' product descriptions into this browser catalogue? No stock counts or photos will change. Check supplier units before counting.'))return;
+    let added=0,enriched=0,conflicts=0;
+    commit(t=>{
+      const available=[...PRODUCTS,...t.catalogue];
+      for(const p of input){
+        const codes=[p.part,p.barcode,p.maker].filter(Boolean).map(normalizeCode);
+        const hits=available.filter(x=>[x.sku,x.barcode,x.upc,x.manufacturer_part].filter(Boolean).some(v=>codes.includes(normalizeCode(v))));
+        if(hits.length>1){conflicts++;continue;}
+        if(hits.length===1){
+          const item=hits[0];
+          if(!t.catalogue.includes(item)){conflicts++;continue;}
+          if(item.unit&&p.unit&&String(item.unit).toUpperCase()!==String(p.unit).toUpperCase()){conflicts++;continue;}
+          // Preserve the local SKU, physical stock, notes, existing photographs and identities.
+          item.name=item.name==='Unidentified part'?p.name:(item.name||p.name);
+          if(!item.barcode&&p.barcode)item.barcode=p.barcode;
+          if(!item.manufacturer_part&&p.part)item.manufacturer_part=p.part;
+          item.supplier='Gescan';
+          item.needsMatch=false;
+          enriched++;
+          continue;
+        }
+        let sku='GES-'+String(p.part||p.barcode).replace(/[^a-z0-9_-]/ig,'').slice(0,70);
+        if(!sku||available.some(x=>x.sku===sku)){conflicts++;continue;}
+        const item={sku,name:p.name,barcode:p.barcode,manufacturer_part:p.maker||p.part,unit:p.unit,manufacturer:p.brand,supplier:'Gescan',needsMatch:false,source:'supplier_csv',created:new Date().toISOString()};
+        t.catalogue.push(item);available.push(item);added++;
+      }
+      t.events.push({id:'CATALOGUE-'+Date.now(),at:new Date().toISOString(),kind:'IMPORT_CATALOGUE',added,enriched,conflicts});
+    });
+    render();
+    message('Catalogue import: '+added+' new; '+enriched+' existing enriched; '+conflicts+' conflicts skipped; '+skipped+' invalid/duplicate rows skipped. No inventory quantities changed.');
+  }
+  el('pilotCatalogueImport').onclick=()=>{el('pilotCatalogueFile').value='';el('pilotCatalogueFile').click();};
+  el('pilotCatalogueFile').onchange=async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    try{if(file.size>8*1024*1024)throw Error('CSV too large (8 MB limit)');
+      catalogueImport(await file.text());
+    }catch(err){message('Catalogue import failed: '+err.message);}
+    finally{e.target.value='';}
   };
   el('pilotMatches').onclick=()=>{
     const fields=['SKU','Description','Size','Barcode','Unit','Notes','Locations'];
