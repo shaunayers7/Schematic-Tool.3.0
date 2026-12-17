@@ -590,7 +590,10 @@ function savePending(sign){
   pendingItem=null;pendingCode='';
   $('search').value='';$('results').replaceChildren();
   renderScanResult();
-  scanNotice((sign>0?'Added ':'Removed ')+qty+' · '+(saved.short_name||saved.name||saved.sku)+' · '+readableLocation(sectionLocation)+'. Scan the next part.');
+  const message=elt('p','eb-scan-target',(sign>0?'Added ':'Removed ')+qty+' · '+(saved.short_name||saved.name||saved.sku)+' · '+readableLocation(sectionLocation)+'.');
+  scanResult.prepend(message);
+  scanResult.append(btn('Scan next item',()=>openScan(true),'eb-clear-scan'));
+  scanResult.append(btn('Done · back to bin',closeScan,'eb-scan-done'));
  }catch(e){scanNotice('Not saved: '+e.message);}
 }
 function choosePendingProduct(p){
