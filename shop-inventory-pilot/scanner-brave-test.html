@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Electric Boyes · Original Scanner Test</title><style>
+body{font:16px system-ui,-apple-system,sans-serif;max-width:550px;margin:0 auto;padding:18px;background:#f6f8fa;color:#152638}button{font:inherit;padding:16px;border:0;border-radius:12px;background:#166d55;color:white;min-height:56px;width:100%;margin:8px 0}button:disabled{opacity:.5}#camera{width:100%;min-height:0;background:#111;border-radius:12px;overflow:hidden}#status,#result{padding:14px;background:white;border-radius:10px;overflow-wrap:anywhere}#result{font-size:21px;font-weight:700}small{color:#536575}#log{font-size:12px;white-space:pre-wrap;max-height:140px;overflow:auto}</style></head><body>
+<h2>Original scanner · Brave test</h2><p>Camera only. No inventory, no supplier search, no stock changes. Uses the same barcode library and camera settings as the original December 15 scanner.</p>
+<button id="scan">Start scanner</button><div id="camera"></div><p id="status" role="status">Ready</p><p id="result">No barcode yet</p><small>Test: scan the same barcode five times. Each successful scan should stop the camera; tap Scan again to continue.</small><pre id="log"></pre>
+<script src="./html5-qrcode.min.js"></script><script>
+const $=id=>document.getElementById(id);let scanner=null,scanning=false,starting=false,handled=false,token=0;
+function log(s){$('log').textContent=new Date().toLocaleTimeString()+' '+s+'\n'+$('log').textContent.slice(0,1800)}
+async function stopScanner(){++token;const old=scanner;scanner=null;scanning=false;starting=false;$('scan').disabled=false;$('scan').textContent='Scan again';if(old){try{await old.stop()}catch(e){log('stop: '+e.message)}try{old.clear()}catch(e){log('clear: '+e.message)}}$('camera').style.display='none';}
+function decoded(code){if(handled)return;handled=true;$('result').textContent=String(code);$('status').textContent='Barcode recognized. Camera stopping.';log('DECODE '+code);void stopScanner();}
+async function startScanner(){
+if(scanning||starting){await stopScanner();return}
+if(typeof Html5Qrcode==='undefined'){$('status').textContent='Scanner library unavailable';return}
+if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){$('status').textContent='Camera requires secure HTTPS and browser permission';return}
+handled=false;starting=true;const current=++token;$('scan').disabled=true;$('scan').textContent='Opening camera…';$('camera').style.display='block';$('status').textContent='Opening rear camera…';log('START');
+try{const reader=new Html5Qrcode('camera',{verbose:false});scanner=reader;await reader.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>({width:Math.min(280,Math.floor(w*.85)),height:Math.min(180,Math.floor(h*.65))}),aspectRatio:1.777778},decoded,()=>{});
+if(current!==token){if(scanner===reader)await stopScanner();else{try{await reader.stop()}catch(e){}try{reader.clear()}catch(e){}}return}
+if(handled){await stopScanner();return}
+starting=false;scanning=true;$('scan').disabled=false;$('scan').textContent='Stop camera';$('status').textContent='Camera ready. Aim at a barcode.';log('CAMERA READY');
+}catch(e){$('status').textContent='Camera error: '+(e?.message||e);log('ERROR '+(e?.message||e));await stopScanner()}
+}
+$('scan').onclick=startScanner;document.addEventListener('visibilitychange',()=>{if(document.hidden)void stopScanner()});window.addEventListener('pagehide',()=>{void stopScanner()});
+</script></body></html>
