@@ -616,15 +616,13 @@ function handleScan(code){
 }
 function supplierSearch(code,name=''){
  const panel=elt('div','eb-supplier-search');
- panel.append(elt('p','eb-scan-hint','Search supplier listings in a new tab, then return here to save the item. Supplier results are not imported automatically.'));
- const field=document.createElement('input');field.type='search';field.value=code||name;field.placeholder='Barcode, manufacturer number or name';field.setAttribute('aria-label','Supplier search terms');panel.append(field);
- if(code&&name){const useName=btn('Use product name instead',()=>{field.value=name;field.focus();});panel.append(useName);}
+ panel.append(elt('p','eb-scan-hint','Supplier lookups must run through the shop computer, not Google on this phone. The iMac/MacBook connection is not active yet. You can record this item now and match it later.'));
+ const field=document.createElement('input');field.type='search';field.value=code||name;field.placeholder='Barcode or product name';field.setAttribute('aria-label','Code or name for future supplier lookup');panel.append(field);
+ const status=elt('p','eb-scan-hint','');panel.append(status);
  const actions=elt('div','eb-scan-actions');
- for(const [label,domain] of [['Search Gescan','gescan.com'],['Search Home Hardware','homehardware.ca']]){
-  actions.append(btn(label,()=>{
-   const query=field.value.trim();if(!query){field.focus();return;}
-   const url='https://www.google.com/search?q='+encodeURIComponent('site:'+domain+' '+query);
-   const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.style.display='none';document.body.append(link);link.click();link.remove();
+ for(const supplier of ['Gescan','Home Hardware']){
+  actions.append(btn(supplier+' · check connection',()=>{
+   status.textContent=supplier+' computer lookup is not connected. No search was sent. Save this barcode as an unmatched item, then use the computer-side matching service when it is available.';
   }));
  }
  panel.append(actions);return panel;
@@ -639,11 +637,11 @@ function renderScanResult(){
  }
  if(!pendingItem){
   scanResult.append(elt('strong','','Unknown barcode: '+pendingCode));
-  scanResult.append(elt('p','','Not in our catalogue. Add this item? Choose a supplier to look it up, or skip searching and save your own name, photo and quantity.'));
+  scanResult.append(elt('p','','Not in our catalogue. Add this item? Computer supplier lookup is not connected yet. Record this barcode, photo and count now so it can be matched later.'));
   scanResult.append(supplierSearch(pendingCode));
   const actions=elt('div','eb-scan-actions');
   actions.append(btn('Choose bin',()=>{closeScan();mode='bins';chosen=null;sectionLocation=null;viewAs('map');paint();}));
-  actions.append(btn('Skip supplier search · photograph & count unknown',()=>{
+  actions.append(btn('Save unmatched · photograph & count unknown',()=>{
    if(!sectionLocation){scanNotice('Choose a bin/divider first.');return;}
    const unmatchedCode=pendingCode;
    closeScan();if(!chosen){chosen={type:'bin',id:sectionLocation.split('/')[0]};}
